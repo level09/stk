@@ -1,5 +1,12 @@
 # Changelog
 
+## v17.18.1 (2026-11-28)
+
+No migration required.
+
+- `TestingConfig` resets `SQLALCHEMY_ENGINE_OPTIONS` to `{}`. An app that set `{"connect_args": {"server_settings": {"jit": "off"}}}` for Postgres broke every test config that subclasses it on SQLite: aiosqlite rejects `server_settings`. A test that needs engine options passes them itself.
+- New apps' `CLAUDE.md` says where stk's installed source is and that `rg` skips it inside `.venv` unless run with `-uu`.
+
 ## v17.18.0 (2026-11-28)
 
 No migration required.
