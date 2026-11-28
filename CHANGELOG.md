@@ -1,5 +1,12 @@
 # Changelog
 
+## v17.19.0 (2026-11-28)
+
+No migration required. Existing apps get the new skill by copying `.claude/skills/stk-verify/` from a fresh `stk init`.
+
+- A `stk-verify` skill in new apps is the finish line for any change: doctor, verify, `stk test`, smoke with each touched page's screenshot and `aria` snapshot opened, a `signed_in_client` test that drives a changed flow, and a report of each command run and its result instead of a claim that it works.
+- The generated CI workflow's commented Postgres service uses `postgres:15-alpine`, the image `docker-compose.yml` runs in production. It named `postgres:17`, so CI tested on a newer Postgres than the app shipped on.
+
 ## v17.18.2 (2026-11-28)
 
 No migration required.
