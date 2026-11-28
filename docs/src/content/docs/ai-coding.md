@@ -67,7 +67,7 @@ claude
 
 ## Customizing for your project
 
-An app gets the same structure from `stk init`: its own `CLAUDE.md` (with `AGENTS.md` linked to it) carrying stk's rules and pointing at these docs, and the stk skills in `.claude/skills/`. Both belong to the app: add project rules to its `CLAUDE.md` and a skill for each repeatable workflow. `stk verify` checks an app's code, templates, and migrations; the docs drift checks guard stk's own repository.
+An app gets the same structure from `stk init`: its own `CLAUDE.md` (with `AGENTS.md` linked to it) carrying stk's rules and pointing at these docs, and the stk skills in `.claude/skills/`. Both belong to the app: add project rules to its `CLAUDE.md` and a skill for each repeatable workflow. The `stk-verify` skill is the finish line for any change: doctor, verify, tests, smoke with the touched pages' screenshots and `aria` snapshots opened, a test that drives a changed flow through `signed_in_client`, and a report of each command run and its result instead of a claim that it works. `stk verify` checks an app's code, templates, and migrations; the docs drift checks guard stk's own repository.
 
 ## Lessons
 
