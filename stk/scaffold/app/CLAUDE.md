@@ -7,6 +7,8 @@ __App__ is built on stk, installed as the `stkit` package and imported as `stk`.
 extension is a package in `__app__/` with `init_app(app)`. Never edit stk's files: they
 are replaced on every upgrade. Override a template or static file by putting one at the
 same path in `__app__/templates/` or `__app__/static/`; `stk/<name>` is the original.
+stk's source is at `uv run python -c "import stk; print(stk.__path__[0])"`, inside `.venv`,
+which `rg` skips as gitignored: search it with `rg -uu <pattern> <that path>`.
 
 ## Where truth lives
 

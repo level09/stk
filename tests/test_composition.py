@@ -241,3 +241,28 @@ class EngineOptionsTest(unittest.TestCase):
         self.assertTrue(ext.engine.echo)
         Stk(__name__, config=TestingConfig)
         self.assertFalse(ext.engine.echo)
+
+    def test_testing_config_drops_the_app_engine_options(self):
+        import stk.extensions as ext
+        from stk.app import Stk
+        from stk.settings import Config, TestingConfig
+
+        class AppConfig(Config):
+            SQLALCHEMY_ENGINE_OPTIONS = {
+                "connect_args": {"server_settings": {"jit": "off"}}
+            }
+
+        class TestConfig(TestingConfig, AppConfig):
+            pass
+
+        import asyncio
+
+        from sqlalchemy import text
+
+        Stk(__name__, config=TestConfig)
+
+        async def connect():  # asyncpg's argument would fail aiosqlite's connect
+            async with ext.engine.connect() as connection:
+                return (await connection.execute(text("select 1"))).scalar()
+
+        self.assertEqual(asyncio.run(connect()), 1)

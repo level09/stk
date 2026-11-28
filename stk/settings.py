@@ -146,6 +146,9 @@ class TestingConfig(Config):
     TESTING = True
     STK_ENV = "testing"
     SQLALCHEMY_DATABASE_URI = "sqlite+aiosqlite:///:memory:"
+    # The app's options are for its own driver: asyncpg's server_settings would
+    # reach aiosqlite here and fail. A test that needs some passes them itself.
+    SQLALCHEMY_ENGINE_OPTIONS = {}
     SESSION_TYPE = None
     SESSION_URI = None
     SECURITY_COOKIE_SECURE = False
