@@ -1,5 +1,13 @@
 # Changelog
 
+## v17.20.0 (2026-11-28)
+
+No migration required. Requires quart-security 2.5.0. A session without a sign-in time is signed out once after upgrading.
+
+- An active user is no longer signed out an hour after signing in. `PERMANENT_SESSION_LIFETIME` (3600 seconds) is now an idle timeout: requests extend the sign-in record, the Redis TTL, and the cookie, at most every five minutes. The record, the TTL, and the cookie were each set at sign-in and never extended, so every session ended an hour later however active.
+- `SECURITY_SESSION_MAX_AGE` (default 8 hours, OWASP's upper bound for a full-day application) ends a session that long after sign-in or the last password re-entry, however active.
+- `stk cleanup-sessions` marks `Session` rows inactive after `SECURITY_SESSION_MAX_AGE` instead of a fixed hour.
+
 ## v17.19.0 (2026-11-28)
 
 No migration required. Existing apps get the new skill by copying `.claude/skills/stk-verify/` from a fresh `stk init`.
