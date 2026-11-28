@@ -1,5 +1,11 @@
 # Changelog
 
+## v17.18.2 (2026-11-28)
+
+No migration required.
+
+- The sidebar's section titles (Main, Account, Administration) meet WCAG AA contrast in the light theme: 3.53:1 before, over 4.5:1 now. axe-core found no other color-contrast, button-name, label, image-alt, or link-name violation on the example app's pages in either theme.
+
 ## v17.18.1 (2026-11-28)
 
 No migration required.
