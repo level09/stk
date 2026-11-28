@@ -122,7 +122,6 @@ class Stk(Quart):
 
 
 def register_extensions(app):
-    # Async SQLAlchemy engine + session factory
     ext.engine = create_async_engine(
         app.config["SQLALCHEMY_DATABASE_URI"],
         **app.config.get("SQLALCHEMY_ENGINE_OPTIONS", {}),
@@ -136,22 +135,14 @@ def register_extensions(app):
     async def _open_session():
         g.db_session = user_datastore.session
 
-    @app.after_request
     async def _close_session(response):
         db_session = g.pop("db_session", None)
         if db_session is not None:
             await db_session.close()
         return response
 
-    async def _open_ws_session():
-        g.db_session = user_datastore.session
-
-    @app.after_websocket
-    async def _close_ws_session(response):
-        db_session = g.pop("db_session", None)
-        if db_session is not None:
-            await db_session.close()
-        return response
+    app.after_request(_close_session)
+    app.after_websocket(_close_session)
 
     @app.while_serving
     async def _lifespan():
@@ -222,7 +213,7 @@ def register_extensions(app):
     # The library resets its session before loading the user. Share that session
     # so signals and application routes participate in the same transaction.
     app.before_request(_open_session)
-    app.before_websocket(_open_ws_session)
+    app.before_websocket(_open_session)
 
     # Session initialization
     if app.config.get("SESSION_TYPE") == "redis":

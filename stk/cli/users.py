@@ -13,7 +13,7 @@ from sqlalchemy import select
 import stk.extensions as ext
 from stk.agent_login import create_agent_login_token
 from stk.cli.base import cli_app, console, run_async
-from stk.user.models import User
+from stk.user.models import Role, User
 
 
 def _check_email(email):
@@ -57,8 +57,6 @@ def install(email, password):
     app = cli_app()
 
     async def _run():
-        from stk.user.models import Role
-
         async with ext.async_session_factory() as session:
             admin_role = (
                 await session.execute(select(Role).where(Role.name == "admin"))
@@ -149,8 +147,6 @@ def add_role(email, role):
     """Adds a role to the specified user."""
 
     async def _run():
-        from stk.user.models import Role
-
         async with ext.async_session_factory() as session:
             u = (
                 await session.execute(select(User).where(User.email_is(email)))

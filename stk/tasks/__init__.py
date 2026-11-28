@@ -17,7 +17,7 @@ import signal
 import traceback
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 
 import stk.extensions as ext
 from stk.tasks.models import Job
@@ -53,7 +53,6 @@ async def run_with_session(coro_factory):
 
         await run_with_session(my_task)
     """
-    import stk.extensions as ext
 
     async def _wrapper():
         async with ext.async_session_factory() as session:
@@ -76,11 +75,6 @@ def _log_task_exception(task: asyncio.Task):
 
 async def cleanup_expired_sessions():
     """Deactivate expired sessions and delete very old rows."""
-    from datetime import datetime, timedelta
-
-    from sqlalchemy import delete, update
-
-    import stk.extensions as ext
     from stk.user.models import Session
 
     async with ext.async_session_factory() as session:

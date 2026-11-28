@@ -186,11 +186,8 @@ class User(Base, UserMixin):
             devices.append(
                 {"type": self.tf_primary_method, "name": "Authenticator App"}
             )
-        if self.webauthn:
-            for wan in self.webauthn:
-                devices.append(
-                    {"type": "webauthn", "name": wan.name, "usage": wan.usage}
-                )
+        for wan in self.webauthn:
+            devices.append({"type": "webauthn", "name": wan.name, "usage": wan.usage})
         return devices
 
 

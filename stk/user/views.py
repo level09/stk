@@ -13,6 +13,7 @@ from quart_security import (
     user_authenticated,
     user_logged_out,
 )
+from quart_security.password import hash_password_async
 from sqlalchemy import func, select
 
 from stk.security import check_password_policy
@@ -45,12 +46,11 @@ async def api_user():
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", PER_PAGE, type=int)
 
-    query = select(User)
     count_result = await g.db_session.execute(select(func.count()).select_from(User))
     total = count_result.scalar()
 
     result = await g.db_session.execute(
-        query.offset((page - 1) * per_page).limit(per_page)
+        select(User).offset((page - 1) * per_page).limit(per_page)
     )
     items = [user.to_dict() for user in result.scalars().all()]
 
@@ -115,8 +115,6 @@ async def api_user_reset_password(id):
     json_data = await request.json
     password = json_data.get("password", "")
     await check_password_policy(password)
-    from quart_security.password import hash_password_async
-
     try:
         user.password = await hash_password_async(password)
         user.password_set = True

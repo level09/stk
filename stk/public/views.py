@@ -34,7 +34,7 @@ def get_real_ip():
 
 def create_oauth_user(provider_data, ip_address):
     now = datetime.datetime.now()
-    user = User(
+    return User(
         email=provider_data.get("email"),
         username=provider_data.get("email"),
         name=provider_data.get("name", ""),
@@ -46,7 +46,6 @@ def create_oauth_user(provider_data, ip_address):
         current_login_ip=ip_address,
         login_count=1,
     )
-    return user
 
 
 @public.route("/health")
@@ -55,7 +54,6 @@ async def health():
 
     status = {"status": "ok", "checks": {}}
 
-    # DB check
     try:
         from sqlalchemy import text
 

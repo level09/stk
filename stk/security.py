@@ -142,8 +142,6 @@ def register_security_controls(app):
 
 
 async def check_password_policy(password):
-    from quart import current_app
-
     if not isinstance(password, str) or len(password) > 1024:
         abort(400, description="Invalid password")
     errors = validate_password(

@@ -119,9 +119,8 @@ def verify(as_json, watch):
     report = build_verify_report()
     if as_json:
         click.echo(json.dumps(report, indent=2))
-        raise click.exceptions.Exit(0 if report["status"] == "passed" else 1)
-
-    _print_verify_report(report)
+    else:
+        _print_verify_report(report)
     raise click.exceptions.Exit(0 if report["status"] == "passed" else 1)
 
 
@@ -140,9 +139,6 @@ def _watch_and_verify(interval=0.5):
         current = watcher.scan(root)
         touched = watcher.changed(seen, current)
         seen = current
-        if not touched:
-            continue
-
         names = watcher.checks_for(touched)
         if not names:
             continue

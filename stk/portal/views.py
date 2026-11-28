@@ -21,14 +21,9 @@ async def add_header(response):
 
 @portal.route("/dashboard/")
 async def dashboard():
-    users_count = (await g.db_session.execute(select(func.count(User.id)))).scalar()
-    roles_count = (await g.db_session.execute(select(func.count(Role.id)))).scalar()
-    activities_count = (
-        await g.db_session.execute(select(func.count(Activity.id)))
-    ).scalar()
     stats = {
-        "users": users_count,
-        "roles": roles_count,
-        "activities": activities_count,
+        "users": await g.db_session.scalar(select(func.count(User.id))),
+        "roles": await g.db_session.scalar(select(func.count(Role.id))),
+        "activities": await g.db_session.scalar(select(func.count(Activity.id))),
     }
     return await render_template("dashboard.html", stats=stats)

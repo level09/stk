@@ -1,8 +1,15 @@
 """Database and migration commands."""
 
+import importlib
+import importlib.util
+import subprocess
+import sys
+from pathlib import Path
+
 import click
 from alembic import command
 
+import stk.extensions as ext
 from stk.cli.base import cli_app, console, run_async
 from stk.migrations import (
     CORE_LABEL,
@@ -10,6 +17,7 @@ from stk.migrations import (
     app_versions,
     build_alembic_config,
     get_target_metadata,
+    include_object,
     migrated_database_url,
     sync_url,
 )
@@ -53,8 +61,6 @@ def build_migration_drift_report(app=None, database_url=None):
     from alembic.autogenerate import compare_metadata
     from alembic.runtime.migration import MigrationContext
     from sqlalchemy import create_engine
-
-    from stk.migrations import include_object
 
     if database_url is None:
         database_url = app.config["SQLALCHEMY_DATABASE_URI"]
@@ -102,10 +108,6 @@ def _warn_column_checks(context, revision, directives):
 
 def _tidy_revision(path):
     """Sort the revision's imports and format it with the app's own ruff config."""
-    import importlib.util
-    import subprocess
-    import sys
-
     if importlib.util.find_spec("ruff") is None:
         console.print("[yellow]ruff is not installed: revision imports are unsorted[/]")
         return
@@ -196,9 +198,6 @@ def db_revision(message, autogenerate, head):
 
 def seed_module(app):
     """The app's `seed` module name, or None when the app has no seed.py."""
-    import importlib.util
-    from pathlib import Path
-
     name = f"{app.import_name.split('.')[0]}.seed"
     spec = importlib.util.find_spec(name)
     # An extension package named seed is the app's own, not a seed file.
@@ -208,10 +207,6 @@ def seed_module(app):
 @db.command("seed")
 def db_seed():
     """Add the app's sample rows from seed.py (`async def run(session)`)."""
-    import importlib
-
-    import stk.extensions as ext
-
     app = cli_app()
     name = seed_module(app)
     if name is None:

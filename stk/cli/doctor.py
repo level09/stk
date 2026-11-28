@@ -114,7 +114,6 @@ def _check_migrations(app):
     finally:
         engine.dispose()
 
-    shown = ", ".join(sorted(heads))
     if not current:
         return _finding(
             "migrations", FAIL, "database has no revision", "uv run stk db upgrade"
@@ -134,7 +133,7 @@ def _check_migrations(app):
             f"database is behind: {', '.join(missing)} not applied",
             "uv run stk db upgrade",
         )
-    return _finding("migrations", OK, f"at heads ({shown})")
+    return _finding("migrations", OK, f"at heads ({', '.join(sorted(heads))})")
 
 
 def _check_admin():
@@ -295,8 +294,7 @@ def build_doctor_report():
         app = cli_app()
     except Exception as exc:  # an app that cannot load is the diagnosis
         findings.append(_finding("app", FAIL, str(exc), "read the error, then rerun"))
-        app = None
-    if app is not None:
+    else:
         findings += [
             _finding("app", OK, app_spec()),
             _check_secrets(app.config),

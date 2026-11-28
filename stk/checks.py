@@ -231,13 +231,13 @@ def check_templates(app):
 def check_vue_delimiters(app):
     # The `${ }` delimiter ends at the first `}`, so `${ (x || {}).y }` compiles to
     # a broken render function and the page stays blank with one console error.
+    import os
     import re
 
     hazard = re.compile(r"\$\{[^}]*\{")
     # Script bodies hold JS template literals, where `${ {...} }` is valid; blank them
     # but keep their newlines so reported line numbers still match the file.
     script = re.compile(r"(<script\b[^>]*>)(.*?)(</script>)", re.S | re.I)
-    import os
 
     problems = []
     pages = {path for folder in app.template_folders for path in folder.rglob("*.html")}
@@ -539,8 +539,8 @@ def check_docs_single_source(app):
         root / "CLAUDE.md",
         root / "README.md",
         *root.glob(".claude/skills/**/*.md"),
+        *docs.glob("*.md*"),
     ]
-    readers += [*docs.glob("*.md*")]
     path_like = re.compile(
         r"`([\w.-]+(?:/[\w.-]+)+\.(?:md|mdx|py|js|html|css|txt|sh|webp))`"
     )
