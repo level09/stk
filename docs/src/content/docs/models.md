@@ -126,29 +126,32 @@ class Place(Base):
 
 Or add the check to the revision by hand. `stk db revision` warns about each column-level check in the columns it adds.
 
-A test that needs the database gets its own with `migrated_database_url`: a throwaway database of the configured engine with stk's and the app's migrations applied, dropped when the test ends. Pass the app's own configured URL, not `TestingConfig`'s in-memory SQLite, so a Postgres app tests on Postgres through its real migrations. Postgres needs a role with CREATEDB. The URL keeps the configured driver, and a server the test starts can share it:
+A test that needs the database gets its own app with `migrated_app` from `stk.testing`: the app built over a throwaway database of the configured engine with stk's and the app's migrations applied, dropped when the test ends. It takes the app's import name, its own `Config` (not `TestingConfig`'s in-memory SQLite, so a Postgres app tests on Postgres through its real migrations), and its extensions. `TestingConfig`'s pins go over that config with agent login on, and keyword arguments go over those. Postgres needs a role with CREATEDB.
 
 ```python
-from stk.migrations import migrated_database_url
-from stk.settings import TestingConfig
+import unittest
 
+from stk.testing import migrated_app, signed_in_client
+
+from myapp.app import extensions
 from myapp.settings import Config
 
 
 class NoteTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        url = self.enterContext(
-            migrated_database_url("myapp", Config.SQLALCHEMY_DATABASE_URI)
+        self.app = self.enterContext(
+            migrated_app("myapp.app", Config, extensions, APP_NAME="Probe")
         )
 
-        class TestConfig(TestingConfig):
-            SQLALCHEMY_DATABASE_URI = url
-            STK_ENABLE_AGENT_LOGIN = True
-
-        self.config = TestConfig
+    async def test_create(self):
+        ...  # add the user first
+        client = await signed_in_client(self.app, "admin@example.com")
+        response = await client.post("/api/note/", json={"item": {"name": "x"}})
 ```
 
-A browser test signs in with `create_agent_login_token(email, next_path)` from `stk.agent_login`, called inside the app context, then opens `/_test/login?token=<token>`. It works only with `STK_ENABLE_AGENT_LOGIN` on, for an active user whose email ends in `@example.com`, within `STK_AGENT_LOGIN_MAX_TTL_SECONDS`.
+`signed_in_client(app, email)` signs a test client in through agent login and sends the session's CSRF token on every request. The user must exist, be active, and have an `@example.com` email; a user without roles signs in too. A browser test signs in the same way by hand: `create_agent_login_token(email, next_path)` from `stk.agent_login`, called inside the app context, then `/_test/login?token=<token>`, within `STK_AGENT_LOGIN_MAX_TTL_SECONDS`.
+
+Underneath is `migrated_database_url(app, database_url)`, which yields only the URL, keeping the configured driver, so a server the test starts can share it. The first call in a process migrates a template database; each call after that copies it (`CREATE DATABASE ... TEMPLATE` on Postgres, a file copy on SQLite), and the template is dropped when the process exits. A new migration on disk changes the lineage heads and gets a new template. A test process killed with SIGKILL leaves its `stk_tmp_*` databases behind; drop them by hand.
 
 `throwaway_database_url` and `build_alembic_config` are the parts underneath, for a check that migrates by hand (`build_alembic_config` takes the app, or its import name plus a sync URL).
 

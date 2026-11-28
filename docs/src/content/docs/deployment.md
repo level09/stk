@@ -100,7 +100,7 @@ In the app directory, using the `Dockerfile` and `docker-compose.yml` that `stk 
 docker compose up --build
 ```
 
-The stack runs Redis, PostgreSQL 15, the app, and Nginx. The app container runs `stk db upgrade` before starting uvicorn, and Compose sets `STK_ENV=production`, `QUART_DEBUG=0`, `SESSION_COOKIE_SECURE=True`, the database and Redis URLs, and the public URL and WebAuthn values from `STK_HOST`. Compose refuses to start until `.env` provides:
+The stack runs Redis, PostgreSQL 15 with JIT off, the app, and Nginx. The app container runs `stk db upgrade` before starting uvicorn, and Compose sets `STK_ENV=production`, `QUART_DEBUG=0`, `SESSION_COOKIE_SECURE=True`, the database and Redis URLs, and the public URL and WebAuthn values from `STK_HOST`. Compose refuses to start until `.env` provides:
 
 ```bash
 DB_ADMIN_PASSWORD=...     # PostgreSQL superuser
@@ -109,6 +109,13 @@ REDIS_PASSWORD=...
 STK_HOST=app.example.com
 TLS_CERTIFICATE=/absolute/path/fullchain.pem
 TLS_PRIVATE_KEY=/absolute/path/key.pem
+```
+
+Postgres JIT compiles every query the planner costs above `jit_above_cost`, and a listing with correlated subqueries can spend seconds compiling a query that runs in 60 ms. It is on by default in most Postgres builds and absent from some local ones, so tests never show it. Compose starts Postgres with `jit=off`. On a database you do not start yourself, turn it off for the app's connections:
+
+```python
+class Config(stk.Config):
+    SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"server_settings": {"jit": "off"}}}
 ```
 
 Passwords must be unique and URL-safe because they are embedded in connection URLs. `STK_HOST` is the bare DNS name; Compose derives `https://` URLs from it. The certificate paths must be absolute, valid for that host, and readable by the Nginx container user (`DOCKER_UID`, default 1000). Renew certificates and reload Nginx before they expire.

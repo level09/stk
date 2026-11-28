@@ -1,14 +1,23 @@
 """Starting an app, serving it locally, and running its durable jobs."""
 
 import errno
+import os
 import socket
 import subprocess
+import sys
 from pathlib import Path
 
 import click
 
 import stk
-from stk.cli.base import app_root, app_spec, cli_app, console, run_async
+from stk.cli.base import (
+    app_root,
+    app_spec,
+    changed_source,
+    cli_app,
+    console,
+    run_async,
+)
 
 
 @click.command("init")
@@ -108,12 +117,23 @@ def worker(timeout):
     from stk.tasks import work
 
     app = cli_app()
+    until = None
+    if app.config.get("STK_ENV") == "development":
+        roots = (app.root_path, os.path.dirname(stk.__file__))
+
+        def until():
+            return changed_source(*roots)
 
     async def run():
         # Jobs use current_app (mail, file store, config) like a request does.
         async with app.app_context():
-            await work(timeout)
+            await work(timeout, until)
 
     console.print("[green]Worker started[/]")
     run_async(run())
+    if until and (path := until()):
+        # Between jobs, so none is cut short; development only, as `stk run`
+        # reloads there. Elsewhere a deploy restarts the worker.
+        console.print(f"[yellow]{path} changed: restarting the worker[/]")
+        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
     console.print("Worker stopped")

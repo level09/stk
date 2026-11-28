@@ -1,5 +1,7 @@
 """The `stk` command must expose the whole framework without QUART_APP set."""
 
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -178,3 +180,55 @@ class SeedModuleTest(unittest.TestCase):
                 )
             finally:
                 sys.path.remove(root)
+
+
+class TestCommandTest(unittest.TestCase):
+    def test_runs_each_module_in_its_own_process_and_fails_on_any_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pyproject.toml").write_text('[tool.stk]\napp = "x.app:app"\n')
+            (root / "tests").mkdir()
+            (root / "tests" / "test_pass.py").write_text(
+                "import unittest\n\nclass T(unittest.TestCase):\n"
+                "    def test_a(self): pass\n    def test_b(self): pass\n"
+            )
+            (root / "tests" / "test_fail.py").write_text(
+                "import unittest\n\nclass T(unittest.TestCase):\n"
+                "    def test_c(self): self.assertEqual(1, 2)\n"
+            )
+
+            def stk_test(*args):
+                return subprocess.run(
+                    [sys.executable, "-m", "stk", "test", "-j", "2", *args],
+                    cwd=root,
+                    capture_output=True,
+                    text=True,
+                    env={k: v for k, v in os.environ.items() if k != "STK_APP"},
+                )
+
+            both = stk_test()
+            self.assertEqual(both.returncode, 1, both.stdout + both.stderr)
+            self.assertIn("1 != 2", both.stdout)
+            self.assertIn("3 tests in 2 modules", both.stdout)
+            one = stk_test("tests.test_pass")
+            self.assertEqual(one.returncode, 0, one.stdout + one.stderr)
+
+
+class ChangedSourceTest(unittest.TestCase):
+    def test_reports_a_loaded_module_edited_after_start(self):
+        from stk.cli import base
+
+        with tempfile.TemporaryDirectory() as tmp:
+            module = Path(tmp) / "stk_changed_probe.py"
+            module.write_text("")
+            sys.path.insert(0, tmp)
+            try:
+                __import__("stk_changed_probe")
+                with patch.object(base, "STARTED", module.stat().st_mtime):
+                    self.assertIsNone(base.changed_source(tmp))
+                    os.utime(module, (module.stat().st_mtime + 5,) * 2)
+                    self.assertEqual(base.changed_source(tmp), str(module))
+                    self.assertIsNone(base.changed_source(tmp + "-other"))
+            finally:
+                sys.path.remove(tmp)
+                sys.modules.pop("stk_changed_probe")

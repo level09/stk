@@ -226,3 +226,18 @@ class CompositionTest(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EngineOptionsTest(unittest.TestCase):
+    def test_app_config_reaches_the_engine(self):
+        import stk.extensions as ext
+        from stk.app import Stk
+        from stk.settings import TestingConfig
+
+        class Config(TestingConfig):
+            SQLALCHEMY_ENGINE_OPTIONS = {"echo": True}
+
+        Stk(__name__, config=Config)
+        self.assertTrue(ext.engine.echo)
+        Stk(__name__, config=TestingConfig)
+        self.assertFalse(ext.engine.echo)

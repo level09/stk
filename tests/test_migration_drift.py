@@ -49,18 +49,31 @@ class MigrationDriftTest(unittest.TestCase):
 
 
 # A test's database: migrated, same driver as the configured URL, dropped after.
-# By import name alone, so a test can migrate before it builds its app.
+# By import name alone, so a test can migrate before it builds its app. The
+# second is a copy of the template the first migrated, and holds no rows the
+# first wrote.
 MIGRATED = """
 import sys
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
-from stk.migrations import migrated_database_url, sync_url
+from stk.migrations import _templates, migrated_database_url, sync_url
 
-with migrated_database_url("minimal", sys.argv[1]) as url:
+def tables(url, write=False):
     engine = create_engine(sync_url(url))
-    tables = inspect(engine).get_table_names()
+    with engine.begin() as connection:
+        if write:
+            connection.execute(text("insert into role (name) values ('probe')"))
+        rows = connection.execute(text("select count(*) from role")).scalar()
+    names = inspect(engine).get_table_names()
     engine.dispose()
-print(make_url(url).drivername, "note" in tables, "minimal.app" in sys.modules)
+    return "note" in names, rows
+
+with migrated_database_url("minimal", sys.argv[1]) as first:
+    assert tables(first, write=True) == (True, 1)
+with migrated_database_url("minimal", sys.argv[1]) as url:
+    assert url != first and tables(url) == (True, 0), tables(url)
+assert len(_templates) == 1
+print(make_url(url).drivername, "minimal.app" in sys.modules)
 """
 
 
@@ -80,7 +93,7 @@ class MigratedDatabaseTest(unittest.TestCase):
     def test_sqlite_app_gets_a_migrated_file(self):
         self.assertEqual(
             migrated("sqlite+aiosqlite:///unused.db"),
-            ["sqlite+aiosqlite", "True", "False"],
+            ["sqlite+aiosqlite", "False"],
         )
 
     @unittest.skipUnless(
@@ -89,7 +102,7 @@ class MigratedDatabaseTest(unittest.TestCase):
     def test_postgres_app_gets_a_migrated_postgres_database(self):
         self.assertEqual(
             migrated(os.environ["STK_TEST_DATABASE_URL"]),
-            ["postgresql+asyncpg", "True", "False"],
+            ["postgresql+asyncpg", "False"],
         )
 
 

@@ -18,7 +18,7 @@ from stk.cli.base import load_app
 SECTIONS = [
     ("Develop", ["init", "run", "worker", "shell", "new", "routes"]),
     ("Database", ["db", "create-db"]),
-    ("Verify", ["doctor", "verify", "smoke", "inspect", "report"]),
+    ("Verify", ["doctor", "test", "verify", "smoke", "inspect", "report"]),
     (
         "Accounts",
         [

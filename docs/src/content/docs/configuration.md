@@ -15,6 +15,7 @@ description: "Every environment variable stk reads, and the app config values be
 | `QUART_DEBUG` | unset | `1` for the reloader and debug pages. Never in production. |
 | `STK_PUBLIC_URL` | unset | Public origin, e.g. `https://app.example.com`. Restricts accepted hosts, builds OAuth callbacks, and sets the allowed WebSocket origin. Set it in production. |
 | `SQLALCHEMY_DATABASE_URI` | SQLite at `instance/stk.db`, beside the app package | Use `postgresql+asyncpg://...` for PostgreSQL; plain `postgresql://` will not work. |
+| `SQLALCHEMY_ENGINE_OPTIONS` | `{}` | Keyword arguments for the app's `create_async_engine`, set in the app's `Config`: pool size, `connect_args`. |
 | `REDIS_URL` | unset | Stores sessions in Redis when the `full` extra is installed. `REDIS_SESSION` is read as a legacy alias. |
 
 ### Paths in the app's settings

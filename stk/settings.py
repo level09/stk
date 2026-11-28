@@ -29,6 +29,8 @@ class Config:
 
     # Unset means SQLite at instance/stk.db, next to the app's package.
     SQLALCHEMY_DATABASE_URI = os.environ.get("SQLALCHEMY_DATABASE_URI")
+    # Keyword arguments for the app's engine (create_async_engine).
+    SQLALCHEMY_ENGINE_OPTIONS = {}
 
     STK_PUBLIC_URL = os.environ.get("STK_PUBLIC_URL")
 
@@ -138,9 +140,11 @@ class Config:
 
 class TestingConfig(Config):
     """Base for test configs. `.env` loads at import, so without these pins a
-    developer's Redis, mail, OAuth, or agent login settings reach every test."""
+    developer's Redis, mail, OAuth, passkey, or agent login settings reach every
+    test."""
 
     TESTING = True
+    STK_ENV = "testing"
     SQLALCHEMY_DATABASE_URI = "sqlite+aiosqlite:///:memory:"
     SESSION_TYPE = None
     SESSION_URI = None
@@ -150,6 +154,9 @@ class TestingConfig(Config):
     QUART_RATE_LIMITER_ENABLED = False
     DISABLE_MULTIPLE_SESSIONS = False
     STK_ENABLE_AGENT_LOGIN = False
+    STK_AGENT_LOGIN_MAX_TTL_SECONDS = 60
+    SECURITY_WAN_RP_ID = None
+    SECURITY_WAN_EXPECTED_ORIGIN = None
     MAIL_SERVER = None
     SECURITY_RECOVERABLE = False
     GOOGLE_AUTH_ENABLED = False

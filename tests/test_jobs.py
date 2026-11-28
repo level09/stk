@@ -179,6 +179,17 @@ class JobTests(unittest.IsolatedAsyncioTestCase):
             (row.status, row.attempts, row.locked_until), ("queued", 0, None)
         )
 
+    async def test_until_stops_the_worker_between_jobs(self):
+        first = await enqueue("jobs_test_record", user_id=self.user_id, action="a")
+        second = await enqueue("jobs_test_record", user_id=self.user_id, action="b")
+        checks = []
+        # False before the first job, true after it: the dev worker's code check.
+        await asyncio.wait_for(
+            work(until=lambda: checks.append(1) or len(checks) > 1), 5
+        )
+        statuses = {(await self.get(i)).status for i in (first, second)}
+        self.assertEqual(statuses, {"done", "queued"})
+
     async def test_recovers_job_left_running_by_a_dead_worker(self):
         lost = await enqueue("jobs_test_record", user_id=self.user_id, action="lost")
         spent = await enqueue("jobs_test_record", user_id=self.user_id, action="spent")

@@ -199,6 +199,16 @@ Run a real-browser smoke check against a temporary development app.
 |---|---|
 | `--json` | Emit JSON. |
 
+### `stk test`
+
+`stk test [OPTIONS] [MODULES]...`
+
+Run the app's tests, modules split across processes (all of tests/ by default).
+
+| Option | Description |
+|---|---|
+| `-j, --jobs` | Test modules to run at once, each in its own process. |
+
 ### `stk verify`
 
 `stk verify [OPTIONS]`

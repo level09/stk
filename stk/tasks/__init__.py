@@ -220,8 +220,11 @@ async def recover():
         await session.commit()
 
 
-async def work(timeout=TIMEOUT):
-    """Run due jobs one at a time until SIGTERM or Ctrl-C."""
+async def work(timeout=TIMEOUT, until=None):
+    """Run due jobs one at a time until SIGTERM, Ctrl-C, or `until()` is true.
+
+    `until` is checked between jobs, so a job is never cut short by it.
+    """
     stop = asyncio.Event()
 
     def shutdown():
@@ -235,15 +238,15 @@ async def work(timeout=TIMEOUT):
     for sig in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(sig, shutdown)
     try:
-        await _drain(timeout, stop)
+        await _drain(timeout, stop, until)
     except asyncio.CancelledError:
         if not stop.is_set():
             raise
 
 
-async def _drain(timeout, stop):
+async def _drain(timeout, stop, until):
     recovered = None
-    while not stop.is_set():
+    while not stop.is_set() and not (until and until()):
         # Also between jobs, so a queue that never empties still recovers.
         if recovered is None or datetime.now() - recovered >= timedelta(
             seconds=RECOVER_SECONDS

@@ -15,6 +15,7 @@ from stk.cli.database import (
     db,
 )
 from stk.cli.develop import init, run, worker
+from stk.cli.suite import test
 from stk.cli.users import (
     add_role,
     browser_token,
@@ -45,6 +46,7 @@ __all__ = [
     "run_async",
     "shell",
     "smoke",
+    "test",
     "verify",
     "worker",
 ]

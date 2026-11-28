@@ -123,7 +123,10 @@ class Stk(Quart):
 
 def register_extensions(app):
     # Async SQLAlchemy engine + session factory
-    ext.engine = create_async_engine(app.config["SQLALCHEMY_DATABASE_URI"])
+    ext.engine = create_async_engine(
+        app.config["SQLALCHEMY_DATABASE_URI"],
+        **app.config.get("SQLALCHEMY_ENGINE_OPTIONS", {}),
+    )
     ext.async_session_factory = async_sessionmaker(ext.engine, expire_on_commit=False)
 
     user_datastore = SQLAlchemyUserDatastore(

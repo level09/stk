@@ -4,6 +4,7 @@ import asyncio
 import importlib
 import os
 import sys
+import time
 import tomllib
 from pathlib import Path
 
@@ -13,6 +14,26 @@ from rich.console import Console
 import stk.extensions as ext
 
 console = Console()
+STARTED = time.time()
+
+
+def changed_source(*roots):
+    """A loaded module file under `roots` changed since this process started.
+
+    For a long-running process in development (`stk worker`), which otherwise
+    keeps running the code it loaded days ago.
+    """
+    prefixes = tuple(os.path.join(root, "") for root in roots)
+    for module in list(sys.modules.values()):
+        path = getattr(module, "__file__", None)
+        if not path or not path.startswith(prefixes):
+            continue
+        try:
+            if os.path.getmtime(path) > STARTED:
+                return path
+        except OSError:  # deleted or moved: changed too
+            return path
+    return None
 
 
 def project_root() -> Path:

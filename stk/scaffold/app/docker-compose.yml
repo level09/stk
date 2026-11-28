@@ -17,6 +17,9 @@ services:
   postgres:
     container_name: postgres
     image: 'postgres:15-alpine'
+    # JIT compiles any query the planner costs above jit_above_cost, which can take
+    # seconds for a query that runs in milliseconds.
+    command: ["postgres", "-c", "jit=off"]
     volumes:
       - 'postgres-data:/var/lib/postgresql/data'
       - './postgres/init-db.sh:/docker-entrypoint-initdb.d/10-stk.sh:ro'
