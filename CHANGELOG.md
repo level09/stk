@@ -1,5 +1,16 @@
 # Changelog
 
+## v17.17.0 (2026-11-28)
+
+No migration required. Tests that relied on `STK_ENV` from `.env` now see `testing`: `TestingConfig` pins it.
+
+- `stk.testing.migrated_app(import_name, Config, extensions, **settings)` yields the app on its own migrated database with `TestingConfig`'s pins and agent login on, and `signed_in_client(app, email)` returns a test client signed in through agent login that sends the CSRF header on every request. They replace the config subclass and login helper each test class repeated.
+- `migrated_database_url` migrates a template once per process and copies it for each call (`CREATE DATABASE ... TEMPLATE` on Postgres, a file copy on SQLite), instead of migrating every test's database from scratch. A new revision on disk gets a new template; the template is dropped at exit.
+- `stk test` runs each test module in its own process, one per core by default (`-j N`). Sealbook's 902 tests took 5.9 minutes on 8 jobs, down from about 17 on one.
+- With `STK_ENV=development`, `stk worker` restarts itself between jobs when a module it loaded from the app or stk changes, instead of running the code it started with. `work(until=...)` and `stk.cli.base.changed_source()` let an app's own long-running command do the same.
+- `SQLALCHEMY_ENGINE_OPTIONS` passes keyword arguments to the app's engine, such as `{"connect_args": {"server_settings": {"jit": "off"}}}`. The generated Compose file starts Postgres with `jit=off`: JIT compiled a 60 ms listing query for 3.3 seconds on Sealbook's production.
+- `TestingConfig` also pins `STK_AGENT_LOGIN_MAX_TTL_SECONDS` and the WebAuthn relying party settings.
+
 ## v17.16.0 (2026-11-22)
 
 No migration required.
