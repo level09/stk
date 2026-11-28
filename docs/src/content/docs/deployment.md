@@ -111,11 +111,12 @@ TLS_CERTIFICATE=/absolute/path/fullchain.pem
 TLS_PRIVATE_KEY=/absolute/path/key.pem
 ```
 
-Postgres JIT compiles every query the planner costs above `jit_above_cost`, and a listing with correlated subqueries can spend seconds compiling a query that runs in 60 ms. It is on by default in most Postgres builds and absent from some local ones, so tests never show it. Compose starts Postgres with `jit=off`. On a database you do not start yourself, turn it off for the app's connections:
+Postgres JIT compiles every query the planner costs above `jit_above_cost`, and a listing with correlated subqueries can spend seconds compiling a query that runs in 60 ms. It is on by default in most Postgres builds and absent from some local ones, so tests never show it. Compose starts Postgres with `jit=off`. On a database you do not start yourself, turn it off for the app's connections. `server_settings` is asyncpg's argument and SQLite rejects it, so set it only when the configured URL is Postgres; a command run with a SQLite URL (a test that starts `stk` in a subprocess) then gets none:
 
 ```python
 class Config(stk.Config):
-    SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"server_settings": {"jit": "off"}}}
+    if (stk.Config.SQLALCHEMY_DATABASE_URI or "").startswith("postgresql+asyncpg"):
+        SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"server_settings": {"jit": "off"}}}
 ```
 
 Passwords must be unique and URL-safe because they are embedded in connection URLs. `STK_HOST` is the bare DNS name; Compose derives `https://` URLs from it. The certificate paths must be absolute, valid for that host, and readable by the Nginx container user (`DOCKER_UID`, default 1000). Renew certificates and reload Nginx before they expire.
