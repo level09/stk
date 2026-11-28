@@ -1,5 +1,12 @@
 # Changelog
 
+## v17.18.0 (2026-11-28)
+
+No migration required.
+
+- `stk smoke --json` gives each page an `aria` field: Playwright's accessibility snapshot as YAML (headings, buttons, table rows), so an agent reads a page's structure as text instead of opening its screenshot. Dark-theme pages leave it empty.
+- A simplify pass over stk's code removed the duplicate websocket session hooks, repeated imports, and dead branches, with no behavior change.
+
 ## v17.17.0 (2026-11-28)
 
 No migration required. Tests that relied on `STK_ENV` from `.env` now see `testing`: `TestingConfig` pins it.
