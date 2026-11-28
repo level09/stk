@@ -187,6 +187,7 @@ def build_smoke_report(pages, dashboard_screenshot, copy_allow=()):
                 "failed_requests": page.get("failed_requests", []),
                 "low_contrast": page.get("low_contrast", []),
                 "copy": copy,
+                "aria": page.get("aria", ""),
                 "problems": problems,
             }
         )
@@ -359,12 +360,15 @@ async def _visit_smoke_page(context, base_url, name, path):
         low_contrast = await page.evaluate(CONTRAST_JS)
         text = await page.evaluate(VISIBLE_TEXT_JS)
         rows = await page.evaluate(ROWS_JS)
+        # The page's accessibility tree as YAML: headings, buttons, and rows an
+        # agent can read as text instead of opening the screenshot.
+        aria = await page.locator("body").aria_snapshot()
     except PlaywrightError as exc:
         # One page smoke cannot read fails that page, not the whole run.
         console_entries.append(
             {"type": "pageerror", "text": f"smoke could not read the page: {exc}"}
         )
-        render, low_contrast, text, rows = None, [], "", []
+        render, low_contrast, text, rows, aria = None, [], "", [], ""
     shot = screenshot_path(name)
     # The folder starts empty each run, so a taken name is another page this run.
     for n in range(2, 100):
@@ -389,6 +393,7 @@ async def _visit_smoke_page(context, base_url, name, path):
         "low_contrast": low_contrast,
         "text": text,
         "rows": rows,
+        "aria": aria,
         "screenshot": shot and str(shot),
     }
 
@@ -425,7 +430,8 @@ async def _run_playwright_smoke(base_url, token, extra_paths, copy_allow):
             for path in extra_paths:
                 pages.append(await _visit_smoke_page(context, base_url, path, path))
             # Again in the dark theme the switcher stores: text and surfaces that
-            # only one theme breaks. The copy is the same in both, so it is read once.
+            # only one theme breaks. Copy and structure are the same in both, so
+            # they are read once.
             await context.add_init_script("localStorage.setItem('stk-theme', 'dark')")
             for name, path in [
                 ("dashboard", "/dashboard/"),
@@ -433,7 +439,7 @@ async def _run_playwright_smoke(base_url, token, extra_paths, copy_allow):
                 *((path, path) for path in extra_paths),
             ]:
                 dark = await _visit_smoke_page(context, base_url, f"{name} dark", path)
-                pages.append(dark | {"text": "", "rows": []})
+                pages.append(dark | {"text": "", "rows": [], "aria": ""})
             await context.close()
             await browser.close()
     except PlaywrightError as exc:

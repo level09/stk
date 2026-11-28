@@ -72,6 +72,9 @@ class SmokeControlsTest(unittest.IsolatedAsyncioTestCase):
         }
 
         self.assertEqual(problems.pop("healthy"), "")
+        healthy = next(p for p in report["pages"] if p["name"] == "healthy")
+        self.assertIn('- heading "Invoices"', healthy["aria"])
+        self.assertIn('- button "Add"', healthy["aria"])
         expected = {
             "cloaked": "Vue did not mount",
             "blank": "page is blank",

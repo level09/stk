@@ -106,7 +106,9 @@ named after it (`dashboard.png`, `/monitor/runs` as `monitor-runs.png`), and eac
 clears the last run's. The signed-in pages then run again in the dark theme, with the
 same checks except copy, as `dashboard dark` with `dashboard-dark.png`, because a
 colour that only breaks in one theme passes in the other. `--json` emits the per-page report, with each page's
-`screenshot` path.
+`screenshot` path and its `aria` snapshot: the accessibility tree as YAML
+(`- heading "Invoices"`, `- button "Add"`, table rows), which reads a page's structure
+as text without opening the screenshot. Dark-theme pages leave it empty.
 
 Smoke also fails on a page that works but reads badly. It reads the visible text of
 each page (not scripts, styles, hidden elements, input values, or `code` and `pre`
