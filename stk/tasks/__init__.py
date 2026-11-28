@@ -73,20 +73,26 @@ def _log_task_exception(task: asyncio.Task):
         )
 
 
-async def cleanup_expired_sessions():
-    """Deactivate expired sessions and delete very old rows."""
+async def cleanup_expired_sessions(max_age=timedelta(hours=8)):
+    """Deactivate sessions past `max_age` and delete very old rows.
+
+    `max_age` is the app's SECURITY_SESSION_MAX_AGE: no session outlives it,
+    however active. None (no absolute limit) leaves every row's flag alone.
+    """
     from stk.user.models import Session
 
     async with ext.async_session_factory() as session:
-        lifetime = 3600
-        cutoff = datetime.now() - timedelta(seconds=lifetime)
         delete_cutoff = datetime.now() - timedelta(days=30)
 
-        await session.execute(
-            update(Session)
-            .where(Session.is_active == True, Session.created_at < cutoff)  # noqa: E712
-            .values(is_active=False)
-        )
+        if max_age is not None:
+            await session.execute(
+                update(Session)
+                .where(
+                    Session.is_active == True,  # noqa: E712
+                    Session.created_at < datetime.now() - max_age,
+                )
+                .values(is_active=False)
+            )
         await session.execute(delete(Session).where(Session.created_at < delete_cutoff))
         await session.commit()
         logger.info("Session cleanup complete")

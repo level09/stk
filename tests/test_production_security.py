@@ -3,7 +3,9 @@
 import asyncio
 import os
 import secrets
+import time
 import unittest
+from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pyotp
@@ -60,6 +62,23 @@ class MemoryRedis:
 
     async def delete(self, key):
         self.values.pop(key, None)
+
+
+class ExpiringRedis(MemoryRedis):
+    """Honors setex's expiry against a clock the test controls."""
+
+    def __init__(self, clock):
+        super().__init__()
+        self.clock, self.expires = clock, {}
+
+    async def get(self, key):
+        if self.expires.get(key, float("inf")) <= self.clock():
+            return None
+        return await super().get(key)
+
+    async def setex(self, name, value, time):
+        self.expires[name] = self.clock() + time
+        await super().setex(name, value, time)
 
 
 class ProductionSecurityTests(unittest.IsolatedAsyncioTestCase):
@@ -226,6 +245,32 @@ class ProductionSecurityTests(unittest.IsolatedAsyncioTestCase):
         await self.login(victim)
         self.assertNotEqual((await attacker.get("/dashboard/")).status_code, 200)
         self.assertFalse(any(c.value == sid for c in victim.cookie_jar))
+
+    async def test_redis_session_is_an_idle_timeout_not_one_from_sign_in(self):
+        # Sealbook's users were signed out an hour after sign-in, mid-work: the
+        # Redis TTL and the sign-in record were set at login and never extended.
+        now = [time.time()]
+        redis = ExpiringRedis(lambda: now[0])
+        self.app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(seconds=100)
+        self.app.session_interface = RedisSessionInterface(
+            redis=redis,
+            key_prefix="session:",
+            use_signer=False,
+            permanent=True,
+            SESSION_PROTECTION=False,
+            SESSION_REVERSE_PROXY=False,
+            SESSION_STATIC_FILE=False,
+        )
+        with patch("time.time", lambda: now[0]):
+            client = self.app.test_client()
+            await self.login(client)
+            start = now[0]
+            for step in range(1, 6):  # a request a minute for five minutes
+                now[0] = start + 60 * step
+                response = await client.get("/dashboard/")
+                self.assertEqual(response.status_code, 200, f"minute {step}")
+            now[0] += 101  # then idle past the lifetime
+            self.assertEqual((await client.get("/dashboard/")).status_code, 302)
 
     async def test_websocket_accepts_public_url_with_trailing_slash(self):
         self.app.config["STK_PUBLIC_URL"] = "http://localhost/"

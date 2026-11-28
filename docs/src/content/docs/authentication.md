@@ -92,7 +92,7 @@ Logout is POST-only. Use `layoutMixin.logout()`; a plain link to `/logout` retur
 
 ## Sessions and rate limits
 
-`PERMANENT_SESSION_LIFETIME` is 3600 seconds. Cookies default to `Secure`, `HttpOnly`, and `SameSite=Lax`, controlled by `SESSION_COOKIE_SECURE`, `SESSION_COOKIE_HTTPONLY`, and `SESSION_COOKIE_SAMESITE`. Sessions are stored in Redis when `REDIS_URL` is set and the `full` extra is installed, otherwise in the cookie. Each login is recorded with IP and device in the `Session` table. `DISABLE_MULTIPLE_SESSIONS=true` logs out other sessions on every login.
+`PERMANENT_SESSION_LIFETIME` (3600 seconds) is an idle timeout: a session ends an hour after its last request, and requests extend it at most every five minutes, in Redis and in the cookie alike. `SECURITY_SESSION_MAX_AGE` (8 hours) ends a session that long after sign-in or the last password re-entry, however active; set it to a `timedelta`, or `None` for no limit. `stk cleanup-sessions` marks `Session` rows past it inactive. Cookies default to `Secure`, `HttpOnly`, and `SameSite=Lax`, controlled by `SESSION_COOKIE_SECURE`, `SESSION_COOKIE_HTTPONLY`, and `SESSION_COOKIE_SAMESITE`. Sessions are stored in Redis when `REDIS_URL` is set and the `full` extra is installed, otherwise in the cookie. Each login is recorded with IP and device in the `Session` table. `DISABLE_MULTIPLE_SESSIONS=true` logs out other sessions on every login.
 
 Auth endpoints are rate limited per IP with fixed one-minute windows stored in the database, so limits hold across workers. The defaults are 10 authentication attempts and 120 authentication requests per minute, set by the `STK_AUTH_ATTEMPT_LIMIT` and `STK_AUTH_REQUEST_LIMIT` app config values. Limits depend on a trustworthy client IP, so behind a proxy trust forwarded headers only from that proxy.
 
@@ -104,4 +104,4 @@ TOTP codes rejected: check the server clock, and that `SECRET_KEY` or `SECURITY_
 
 Passkeys failing: `SECURITY_WAN_RP_ID` and `SECURITY_WAN_EXPECTED_ORIGIN` must match the host in the browser.
 
-Logged out too soon: check `PERMANENT_SESSION_LIFETIME`, and for Redis sessions, `REDIS_URL`.
+Logged out too soon: an idle session ends after `PERMANENT_SESSION_LIFETIME` and any session after `SECURITY_SESSION_MAX_AGE`; for Redis sessions, check `REDIS_URL`. Before stk 17.20.0 (quart-security 2.5.0), sessions ended an hour after sign-in however active.

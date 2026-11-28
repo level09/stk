@@ -1590,11 +1590,12 @@ wheels = [
 
 [[package]]
 name = "quart-security"
-version = "2.4.0"
+version = "2.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
     { name = "argon2-cffi" },
+    { name = "bcrypt" },
     { name = "blinker" },
     { name = "cbor2" },
     { name = "cryptography" },
@@ -1609,9 +1610,9 @@ dependencies = [
     { name = "webauthn" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c5/81/76e951a590b2033574e56337ac019a15905663d75bfe24454f7719df4c8d/quart_security-2.4.0.tar.gz", hash = "sha256:32f667399b672a98e8053ca783303742e8a36b90cd3ad68f87b0419e9f1d57d7", size = 47227, upload-time = "2026-11-17T12:12:31.237Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/c3/1ca88a06329a8987a77aca1ebaa5e19b81ad2b8a1b3840c92822a7c8a2c7/quart_security-2.5.0.tar.gz", hash = "sha256:dc3db6db21ad6a52c5162cbd3aeb20b93570f9d9762c0c2b57086afbd48d6ea4", size = 48500, upload-time = "2026-11-28T22:33:53.403Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/36/62/2de9237472d02f4da0a56de61721e5b47fb7c3b829486efef7dd30d9af83/quart_security-2.4.0-py3-none-any.whl", hash = "sha256:a5c9acc86339daa842ab0b8eeaf0534e2d16504662a407cbc548c4397cee2722", size = 54834, upload-time = "2026-11-17T12:12:29.639Z" },
+    { url = "https://files.pythonhosted.org/packages/3e/3b/fb241c0d6f1472062221c37918e9e72b589b1fe0b44bbb68a5900bdcdb09/quart_security-2.5.0-py3-none-any.whl", hash = "sha256:c5c92abfc9508845499540b5550760851248a7f169e1dd7553d0652de40b80cc", size = 55745, upload-time = "2026-11-28T22:33:52.363Z" },
 ]
 
 [[package]]
@@ -1912,7 +1913,7 @@ asyncio = [
 
 [[package]]
 name = "stkit"
-version = "17.19.0"
+version = "17.20.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiosmtplib" },
@@ -1987,7 +1988,7 @@ requires-dist = [
     { name = "python-dotenv", specifier = ">=1.2.2" },
     { name = "qrcode", specifier = ">=8.2" },
     { name = "quart", specifier = ">=0.20.0" },
-    { name = "quart-security", specifier = ">=2.4.0,<3" },
+    { name = "quart-security", specifier = ">=2.5.0,<3" },
     { name = "quart-session", specifier = ">=3.0.0" },
     { name = "redis", marker = "extra == 'full'", specifier = ">=7.1.0" },
     { name = "rich", specifier = ">=14.0.0" },

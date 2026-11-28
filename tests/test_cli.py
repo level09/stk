@@ -85,7 +85,7 @@ class DatabaseCommandTest(unittest.TestCase):
             patch("stk.cli.base.cli_app") as load,
             patch("stk.tasks.cleanup_expired_sessions") as cleanup,
         ):
-            cleanup.side_effect = lambda: _done()
+            cleanup.side_effect = lambda *_: _done()
             result = CliRunner().invoke(main, ["cleanup-sessions"])
         self.assertEqual(result.exit_code, 0, result.output)
         load.assert_called()

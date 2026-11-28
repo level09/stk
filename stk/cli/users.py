@@ -220,7 +220,8 @@ def cleanup_sessions():
     """Deactivate expired sessions and delete old rows."""
     from stk.tasks import cleanup_expired_sessions
 
-    run_async(cleanup_expired_sessions())
+    app = cli_app()
+    run_async(cleanup_expired_sessions(app.config["SECURITY_SESSION_MAX_AGE"]))
     console.print("[green]Session cleanup complete[/]")
 
 
