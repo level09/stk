@@ -145,7 +145,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;
-  opacity: 0.6;
+  opacity: 0.75; /* 0.6 measured 3.53:1, under WCAG AA 4.5:1 for small text */
   margin: 0 8px;
 }
 
