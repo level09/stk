@@ -29,6 +29,8 @@ def sync_agent_files(root: Path, package: str, write: bool = True):
     Returns the files that differed (rewritten when `write`), and whether the
     app's CLAUDE.md lacks the markers, which an app made before 17.21 does:
     its copy of stk's sections must be swapped for the block by hand, once.
+    The block is the opt-in: without it nothing is written, so an app that
+    dropped stk's agent files does not get its skills back.
     """
     skills = root / ".claude" / "skills"
     if skills.resolve() == SKILLS.resolve():
@@ -39,9 +41,11 @@ def sync_agent_files(root: Path, package: str, write: bool = True):
     claude = root / "CLAUDE.md"
     text = claude.read_text() if claude.exists() else ""
     at = _block(text)
-    if at:
-        current = text[: at[0]] + render(template[start:end], package) + text[at[1] :]
-        wanted[claude] = current
+    if at is None:
+        return [], True
+    wanted[claude] = (
+        text[: at[0]] + render(template[start:end], package) + text[at[1] :]
+    )
     for source in SKILLS.rglob("*"):
         if source.is_file() and "__pycache__" not in source.parts:
             wanted[skills / source.relative_to(SKILLS)] = render(
@@ -54,4 +58,4 @@ def sync_agent_files(root: Path, package: str, write: bool = True):
             if write:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content)
-    return changed, at is None
+    return changed, False

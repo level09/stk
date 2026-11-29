@@ -420,8 +420,10 @@ class AgentFilesTests(unittest.TestCase):
             self.assertEqual(sync_agent_files(root, "probe_app", False), ([], False))
 
             claude.write_text("# written before the markers\n")
-            self.assertTrue(sync_agent_files(root, "probe_app", False)[1])
+            (root / ".claude/skills/stk-verify/SKILL.md").unlink()
+            self.assertEqual(sync_agent_files(root, "probe_app"), ([], True))
             self.assertEqual(claude.read_text(), "# written before the markers\n")
+            self.assertFalse((root / ".claude/skills/stk-verify/SKILL.md").exists())
 
     def test_stk_repository_is_left_alone(self):
         from stk.scaffold.agent_files import sync_agent_files
