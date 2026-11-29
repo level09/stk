@@ -144,6 +144,7 @@ def run_task(task, args, wheel, root):
                 out = json.loads(result.stdout)
                 record["cost_usd"] = out.get("total_cost_usd")
                 record["turns"] = out.get("num_turns")
+                record["agent_models"] = sorted(out.get("modelUsage") or {})
             except json.JSONDecodeError:
                 pass
         except subprocess.TimeoutExpired:
