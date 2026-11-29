@@ -1,5 +1,11 @@
 # Changelog
 
+## v17.21.1 (2026-11-29)
+
+No migration required.
+
+- `stk run` refreshes stk's skills only in an app whose `CLAUDE.md` has the `stk-agent-rules` block. Without the block it wrote the `stk-*` skills back anyway, so an app that removed them got them again on every run.
+
 ## v17.21.0 (2026-11-29)
 
 No migration required. An app made before 17.21 swaps its `CLAUDE.md` copy of stk's sections for the marked block once; `stk doctor` says how.
