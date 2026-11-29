@@ -53,6 +53,25 @@ class Case(unittest.IsolatedAsyncioTestCase):
             await signed_in_client(self.app, "off@example.com")
 
 
+class EngineOptions(unittest.TestCase):
+    def test_kept_for_the_configured_database_dropped_for_the_fallback(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            own = type("Own", (Config,), {
+                "SQLALCHEMY_DATABASE_URI": f"sqlite+aiosqlite:///{tmp}/own.db",
+                "SQLALCHEMY_ENGINE_OPTIONS": {"pool_pre_ping": True},
+            })
+            with migrated_app("minimal.app", own, extensions) as app:
+                options = app.config["SQLALCHEMY_ENGINE_OPTIONS"]
+                self.assertEqual(options, {"pool_pre_ping": True})
+        unset = type("Unset", (Config,), {
+            "SQLALCHEMY_DATABASE_URI": None,
+            "SQLALCHEMY_ENGINE_OPTIONS": {"connect_args": {"server_settings": {}}},
+        })
+        with migrated_app("minimal.app", unset, extensions) as app:
+            self.assertEqual(app.config["SQLALCHEMY_ENGINE_OPTIONS"], {})
+
+
 unittest.main(argv=["probe"])
 """
 

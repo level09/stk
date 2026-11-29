@@ -107,7 +107,11 @@ class RunCommandTest(unittest.TestCase):
         self.assertIn(f"pid {os.getpid()}", result.output)
 
     def run_reload(self, env, *args):
-        app = type("App", (), {"config": {"STK_ENV": env}, "root_path": "."})()
+        app = type(
+            "App",
+            (),
+            {"config": {"STK_ENV": env}, "root_path": ".", "import_name": "app"},
+        )()
         with (
             patch("stk.cli.develop._require_free_port"),
             patch("stk.cli.develop.cli_app", return_value=app),
@@ -192,6 +196,11 @@ class TestCommandTest(unittest.TestCase):
                 "import unittest\n\nclass T(unittest.TestCase):\n"
                 "    def test_a(self): pass\n    def test_b(self): pass\n"
             )
+            (root / "tests" / "api").mkdir()
+            (root / "tests" / "api" / "test_deep.py").write_text(
+                "import unittest\n\nclass T(unittest.TestCase):\n"
+                "    def test_d(self): pass\n"
+            )
             (root / "tests" / "test_fail.py").write_text(
                 "import unittest\n\nclass T(unittest.TestCase):\n"
                 "    def test_c(self): self.assertEqual(1, 2)\n"
@@ -209,7 +218,7 @@ class TestCommandTest(unittest.TestCase):
             both = stk_test()
             self.assertEqual(both.returncode, 1, both.stdout + both.stderr)
             self.assertIn("1 != 2", both.stdout)
-            self.assertIn("3 tests in 2 modules", both.stdout)
+            self.assertIn("4 tests in 3 modules", both.stdout)
             one = stk_test("tests.test_pass")
             self.assertEqual(one.returncode, 0, one.stdout + one.stderr)
 

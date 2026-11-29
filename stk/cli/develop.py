@@ -16,6 +16,7 @@ from stk.cli.base import (
     changed_source,
     cli_app,
     console,
+    project_root,
     run_async,
 )
 
@@ -66,6 +67,12 @@ def run(host, port, reload):
     app = cli_app()
     if reload is None:
         reload = get_debug_flag() or app.config.get("STK_ENV") == "development"
+    if app.config.get("STK_ENV") == "development":
+        from stk.scaffold.agent_files import sync_agent_files
+
+        package = app.import_name.split(".")[0]
+        for path in sync_agent_files(project_root(), package)[0]:
+            console.print(f"  [blue]~[/] {path} updated to stk {stk.__version__}")
     # Hypercorn, Quart's own runner, waits forever on open tabs at Ctrl+C. The
     # timeout ends long-lived streams (/ws, SSE); browsers reconnect.
     uvicorn.run(

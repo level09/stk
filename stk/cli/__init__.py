@@ -1,6 +1,7 @@
 """Click commands, grouped by concern. `stk.cli.main` registers everything here."""
 
 from stk.cli.agent import (
+    docs,
     doctor_cmd,
     inspect_cmd,
     new_module,
@@ -28,6 +29,7 @@ from stk.cli.users import (
 
 __all__ = [
     "add_role",
+    "docs",
     "browser_token",
     "cleanup_sessions",
     "console",

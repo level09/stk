@@ -8,11 +8,7 @@ stk is an installed package. An app is a separate package made by `stk init`: `m
 
 Async Quart web framework with a Vue 3 + Vuetify frontend and no build step. Full auth stack via quart-security (session auth, 2FA/TOTP, WebAuthn, OAuth). SQLite by default, PostgreSQL optional, Alembic for migrations.
 
-stk is a lean agent-operable SaaS framework. The goal is not to add AI features; it is to make the path from idea to secure working app cheaper, clearer, and more verifiable. Exploration and scaffolding are cheap now. Verification, security, judgment, and product taste are the bottleneck, and stk optimizes for them:
-
-```text
-idea -> scoped plan -> generated app surface -> inspect -> verify -> review -> ship
-```
+stk is a lean agent-operable SaaS framework. The goal is not to add AI features; it is to make the path from idea to secure working app cheaper, clearer, and more verifiable. Exploration and scaffolding are cheap now. Verification, security, judgment, and product taste are the bottleneck, and stk optimizes for them.
 
 ## Where truth lives
 
@@ -59,7 +55,7 @@ uv run stk smoke --json             # Real-browser behavioral check
 uv run stk shell -c "await count(User)"   # One-shot query against the real app
 uv run stk db revision -m "desc"    # Autogenerate in the app's lineage, then: uv run stk db upgrade
 uv run ruff check --fix . && uv run ruff format .
-uv run python -m unittest discover -s tests
+uv run stk test                     # One process per test module
 ```
 
 ## Rules that fail silently
@@ -74,7 +70,7 @@ Backend:
 - `Activity.register()` stores audit events and does not broadcast. `broadcast()` needs an explicit recipient; `session=` sends it at commit.
 - SQLite migrations: DDL is not transactional; a new NOT NULL column needs `server_default` in migration and model; keep the constraint naming convention on `Base.metadata`.
 - `stk verify` blocks drops, renames, retypes, and NOT NULL adds without a default in `upgrade()`. A rename is usually a mistaken drop + add from autogenerate; mark a deliberate one with `# destructive: <reason>`.
-- Tests: subclass `TestingConfig` (`stk/settings.py`), never `Config`; `.env` loads at import. Pin any other env-driven switch a test depends on.
+- Tests: database tests use `migrated_app` and `signed_in_client` (`stk.testing`); other test configs subclass `TestingConfig`, never `Config` (`.env` loads at import). Pin env switches a test needs.
 - Apps attach tables to core ones by foreign key (`user.id`); core models are fixed. App revisions depend on stk's head, so never merge heads by hand.
 - An app overrides a template or static file by putting one at the same path; `stk/<name>` is the original. Override a block, do not copy the layout. Python is never overridden.
 

@@ -107,12 +107,8 @@ def _env(sample: str) -> str:
     return sample
 
 
-def generate_app(name: str, target: Path, source: str | None = None) -> list[str]:
-    """Write a new app package at `target` from the app template."""
-    validate_name(name)
-    if target.exists():
-        raise FileExistsError(f"{target} already exists. Choose another directory.")
-
+def render(text: str, name: str) -> str:
+    """App template text with the app package `name` filled in."""
     major = int(stk.__version__.split(".")[0])
     tokens = {
         "__app__": name,
@@ -120,6 +116,17 @@ def generate_app(name: str, target: Path, source: str | None = None) -> list[str
         "__stk_version__": stk.__version__,
         "__stk_next__": str(major + 1),
     }
+    for token, value in tokens.items():
+        text = text.replace(token, value)
+    return text
+
+
+def generate_app(name: str, target: Path, source: str | None = None) -> list[str]:
+    """Write a new app package at `target` from the app template."""
+    validate_name(name)
+    if target.exists():
+        raise FileExistsError(f"{target} already exists. Choose another directory.")
+
     actions = []
     for template in sorted(APP_TEMPLATE.rglob("*")):
         relative = template.relative_to(APP_TEMPLATE)
@@ -132,9 +139,7 @@ def generate_app(name: str, target: Path, source: str | None = None) -> list[str
             DOTFILES.get(part, part).replace("__app__", name) for part in relative.parts
         ]
         path = target.joinpath(*parts)
-        text = template.read_text()
-        for token, value in tokens.items():
-            text = text.replace(token, value)
+        text = render(template.read_text(), name)
         if source is not None and parts == ["pyproject.toml"]:
             text += _local_source(target, source)
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -44,20 +44,21 @@ uv run stk protect-mfa
 
 ## Upgrading stk in an app
 
-An app depends on stk like any package, so an upgrade touches no app file except the version. Read the release note first: its "Breaking" and "Upgrade considerations" sections list anything a version bump cannot do, such as a server config change. Then, on a branch:
+An app depends on stk like any package, so an upgrade touches no app file except the version and stk's agent files. Read the release note first: its "Breaking" and "Upgrade considerations" sections list anything a version bump cannot do, such as a server config change. Then, on a branch:
 
 ```bash
 # for a new major version, first raise the stkit range in pyproject.toml dependencies
 uv lock --no-cache --upgrade-package stkit --upgrade-package quart-security
 uv sync
 uv run stk db upgrade     # stk's new migrations, then the app's, in one command
+uv run stk doctor         # flags stk's rules and skills from the old version
 uv run stk verify
 uv run stk smoke
 ```
 
 Upgrade quart-security in the same step: stk releases often require a newer one. `--no-cache` matters right after a release, when uv's cached copy of the package index can lag PyPI by several minutes and report that the new version does not exist.
 
-stk's migrations and the app's are separate lineages in one version table, so a release that adds core migrations needs no merge revision. Templates the app overrides keep winning; templates it does not override pick up the release's changes.
+stk's migrations and the app's are separate lineages in one version table, so a release that adds core migrations needs no merge revision. Templates the app overrides keep winning; templates it does not override pick up the release's changes. The next `uv run stk run` in development rewrites stk's block in `CLAUDE.md` and the `stk-*` skills to the new version; commit that diff with the upgrade.
 
 ## VPS deploy script
 

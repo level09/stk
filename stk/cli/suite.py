@@ -35,9 +35,11 @@ def test(jobs, modules):
         # ponytail: file size stands in for duration, so the longest modules
         # start first; record durations if one module still finishes last.
         files = sorted(
-            (root / "tests").glob("test_*.py"), key=lambda p: -p.stat().st_size
+            (root / "tests").rglob("test_*.py"), key=lambda p: -p.stat().st_size
         )
-        modules = [f"tests.{path.stem}" for path in files]
+        modules = [
+            ".".join(path.relative_to(root).with_suffix("").parts) for path in files
+        ]
     if not modules:
         raise click.ClickException(f"no test modules in {root / 'tests'}")
 

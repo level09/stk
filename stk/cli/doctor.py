@@ -287,6 +287,32 @@ def _check_overrides(app):
     )
 
 
+def _check_agent_files(app):
+    """An upgraded app whose agents still read an older stk's rules and skills."""
+    from stk.scaffold.agent_files import BEGIN, END, sync_agent_files
+
+    package = app.import_name.split(".")[0]
+    changed, unmarked = sync_agent_files(project_root(), package, write=False)
+    if unmarked:
+        template = Path(stk.__file__).parent / "scaffold/app/CLAUDE.md"
+        return _finding(
+            "agent files",
+            WARN,
+            "CLAUDE.md has no stk block, so stk upgrades never reach its rules",
+            f"replace CLAUDE.md's copy of stk's sections with the {BEGIN} ... {END} "
+            f"block from {template} (__App__ is the app's name), keep project "
+            "rules after it, then run uv run stk run",
+        )
+    if changed:
+        return _finding(
+            "agent files",
+            WARN,
+            f"from an older stk: {', '.join(changed)}",
+            "uv run stk run (in development it rewrites them; commit the diff)",
+        )
+    return _finding("agent files", OK, f"stk {stk.__version__} rules and skills")
+
+
 def build_doctor_report():
     """Return every finding, plus the worst status seen."""
     findings = [_check_env_file(project_root())]
@@ -304,6 +330,7 @@ def build_doctor_report():
             _check_agent_login(app.config),
             _check_public_url(app.config),
             _check_overrides(app),
+            _check_agent_files(app),
         ]
     findings += [_check_assets(), _check_browser(), _check_repl()]
     if any(item["status"] == FAIL for item in findings):

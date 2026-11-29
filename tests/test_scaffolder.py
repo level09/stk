@@ -384,3 +384,61 @@ class InitAndNewTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AgentFilesTests(unittest.TestCase):
+    """An upgraded app's agents read this stk's rules and skills, not its old ones."""
+
+    def test_rewrites_stk_block_and_skills_and_keeps_the_apps_own(self):
+        from stk.scaffold.agent_files import sync_agent_files
+        from stk.scaffold.generator import generate_app
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "probe_app"
+            generate_app("probe_app", root)
+            self.assertEqual(sync_agent_files(root, "probe_app", False), ([], False))
+
+            claude = root / "CLAUDE.md"
+            claude.write_text(
+                claude.read_text().replace("Never edit stk", "OLD RULE")
+                + "\n## Project\n- mine\n"
+            )
+            (root / ".claude/skills/stk-verify/SKILL.md").unlink()
+            (root / ".claude/skills/own").mkdir()
+            (root / ".claude/skills/own/SKILL.md").write_text("mine")
+
+            changed, unmarked = sync_agent_files(root, "probe_app")
+            self.assertEqual(
+                sorted(changed), [".claude/skills/stk-verify/SKILL.md", "CLAUDE.md"]
+            )
+            self.assertFalse(unmarked)
+            text = claude.read_text()
+            self.assertNotIn("OLD RULE", text)
+            self.assertIn("- mine", text)
+            self.assertIn("Probe App is built on stk", text)
+            self.assertEqual((root / ".claude/skills/own/SKILL.md").read_text(), "mine")
+            self.assertEqual(sync_agent_files(root, "probe_app", False), ([], False))
+
+            claude.write_text("# written before the markers\n")
+            self.assertTrue(sync_agent_files(root, "probe_app", False)[1])
+            self.assertEqual(claude.read_text(), "# written before the markers\n")
+
+    def test_stk_repository_is_left_alone(self):
+        from stk.scaffold.agent_files import sync_agent_files
+
+        root = Path(stk.__file__).resolve().parent.parent
+        self.assertEqual(sync_agent_files(root, "minimal", False), ([], False))
+
+
+class DocsCommandTests(unittest.TestCase):
+    def test_lists_pages_and_prints_one(self):
+        from click.testing import CliRunner
+
+        from stk.cli.main import main
+
+        listing = CliRunner().invoke(main, ["docs"])
+        self.assertEqual(listing.exit_code, 0, listing.output)
+        self.assertIn("models", listing.output)
+        page = CliRunner().invoke(main, ["docs", "models"])
+        self.assertIn('title: "Models and Migrations"', page.output)
+        self.assertNotEqual(CliRunner().invoke(main, ["docs", "nope"]).exit_code, 0)

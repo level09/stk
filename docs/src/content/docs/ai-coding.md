@@ -16,7 +16,7 @@ uv run stk doctor --json             # Checkout state, each problem with its fix
 uv run stk new invoice               # The canonical CRUD module, as code
 ```
 
-**2. These docs explain everything else**, and they ship inside the repo at `docs/src/content/docs/`. An agent reads the version that matches the code it is editing, straight from disk. The same files build this site, `/llms.txt`, and a Markdown copy of every page (`/frontend.md`), so a human, a browser agent, and a coding agent all read one source.
+**2. These docs explain everything else**, and they ship inside the repo at `docs/src/content/docs/`. An agent reads the version that matches the code it is editing, straight from disk. They ship in the `stkit` wheel too, so in an app `uv run stk docs` lists the installed version's pages and `uv run stk docs <page>` prints one: an agent never reads docs for a newer or older stk than it runs. The same files build this site, `/llms.txt`, and a Markdown copy of every page (`/frontend.md`), so a human, a browser agent, and a coding agent all read one source.
 
 The same pages are served over MCP at `https://mcp.stkit.dev/mcp` (Streamable HTTP, no auth) with three read-only tools: `search_docs`, `get_page`, and `get_command`. The server lives in `mcp/` and rebuilds its content from these files on every test and deploy. Connect it with `claude mcp add --transport http stk-docs https://mcp.stkit.dev/mcp` or `codex mcp add stk-docs --url https://mcp.stkit.dev/mcp`.
 
@@ -67,7 +67,7 @@ claude
 
 ## Customizing for your project
 
-An app gets the same structure from `stk init`: its own `CLAUDE.md` (with `AGENTS.md` linked to it) carrying stk's rules and pointing at these docs, and the stk skills in `.claude/skills/`. Both belong to the app: add project rules to its `CLAUDE.md` and a skill for each repeatable workflow. The `stk-verify` skill is the finish line for any change: doctor, verify, tests, smoke with the touched pages' screenshots and `aria` snapshots opened, a test that drives a changed flow through `signed_in_client`, and a report of each command run and its result instead of a claim that it works. `stk verify` checks an app's code, templates, and migrations; the docs drift checks guard stk's own repository.
+An app gets the same structure from `stk init`: its own `CLAUDE.md` (with `AGENTS.md` linked to it) carrying stk's rules and pointing at these docs, and the stk skills in `.claude/skills/`. stk's rules sit between `<!-- BEGIN:stk-agent-rules -->` markers and its skills are the `stk-*` folders: `uv run stk run` rewrites both in development when stk is upgraded, and `stk doctor` warns while they are stale. Everything else belongs to the app: add project rules after the block and a skill for each repeatable workflow. An app made before 17.21 swaps its copy of stk's sections for the block once; doctor says how. The `stk-verify` skill is the finish line for any change: doctor, verify, tests, smoke with the touched pages' screenshots and `aria` snapshots opened, a test that drives a changed flow through `signed_in_client`, and a report of each command run and its result instead of a claim that it works. `stk verify` checks an app's code, templates, and migrations; the docs drift checks guard stk's own repository.
 
 ## Lessons
 

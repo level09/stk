@@ -17,20 +17,25 @@ def migrated_app(import_name, config, extensions=(), **settings):
     """Yield the app built over a throwaway database with its migrations applied.
 
     `config` is the app's own config class, so the database is its configured
-    engine; `TestingConfig` pins go over it, agent login is on for
-    `signed_in_client`, and `settings` go over those. Use it in `setUp` with
-    `self.enterContext(...)`.
+    engine, with its engine options; `TestingConfig` pins go over the rest,
+    agent login is on for `signed_in_client`, and `settings` go over those. Use
+    it in `setUp` with `self.enterContext(...)`.
     """
     from stk.app import Stk
 
-    # Unset means the app's instance SQLite file, so a throwaway SQLite one.
-    configured = config.SQLALCHEMY_DATABASE_URI or "sqlite+aiosqlite://"
-    with migrated_database_url(import_name.split(".")[0], configured) as url:
+    # Unset means the app's instance SQLite file, so a throwaway SQLite one,
+    # where the app's engine options (asyncpg arguments) do not apply.
+    configured = config.SQLALCHEMY_DATABASE_URI
+    options = getattr(config, "SQLALCHEMY_ENGINE_OPTIONS", {}) if configured else {}
+    with migrated_database_url(
+        import_name.split(".")[0], configured or "sqlite+aiosqlite://"
+    ) as url:
         test_config = type(
             "TestConfig",
             (TestingConfig, config),
             {
                 "SQLALCHEMY_DATABASE_URI": url,
+                "SQLALCHEMY_ENGINE_OPTIONS": options,
                 "STK_ENABLE_AGENT_LOGIN": True,
                 **settings,
             },

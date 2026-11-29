@@ -9,6 +9,12 @@ Agents can read the same data as JSON with `uv run stk inspect commands --json`.
 
 ## Develop
 
+### `stk docs`
+
+`stk docs [OPTIONS] [PAGE]`
+
+stk's docs for this installed version: the pages, or PAGE as Markdown.
+
 ### `stk init`
 
 `stk init [OPTIONS] NAME`

@@ -126,7 +126,7 @@ class Place(Base):
 
 Or add the check to the revision by hand. `stk db revision` warns about each column-level check in the columns it adds.
 
-A test that needs the database gets its own app with `migrated_app` from `stk.testing`: the app built over a throwaway database of the configured engine with stk's and the app's migrations applied, dropped when the test ends. It takes the app's import name, its own `Config` (not `TestingConfig`'s in-memory SQLite, so a Postgres app tests on Postgres through its real migrations), and its extensions. `TestingConfig`'s pins go over that config with agent login on, and keyword arguments go over those. Postgres needs a role with CREATEDB.
+A test that needs the database gets its own app with `migrated_app` from `stk.testing`: the app built over a throwaway database of the configured engine with stk's and the app's migrations applied, dropped when the test ends. It takes the app's import name, its own `Config` (not `TestingConfig`'s in-memory SQLite, so a Postgres app tests on Postgres through its real migrations, with its engine options), and its extensions. `TestingConfig`'s pins go over that config with agent login on, and keyword arguments go over those. Postgres needs a role with CREATEDB.
 
 ```python
 import unittest

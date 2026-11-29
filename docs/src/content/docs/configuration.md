@@ -15,7 +15,7 @@ description: "Every environment variable stk reads, and the app config values be
 | `QUART_DEBUG` | unset | `1` for the reloader and debug pages. Never in production. |
 | `STK_PUBLIC_URL` | unset | Public origin, e.g. `https://app.example.com`. Restricts accepted hosts, builds OAuth callbacks, and sets the allowed WebSocket origin. Set it in production. |
 | `SQLALCHEMY_DATABASE_URI` | SQLite at `instance/stk.db`, beside the app package | Use `postgresql+asyncpg://...` for PostgreSQL; plain `postgresql://` will not work. |
-| `SQLALCHEMY_ENGINE_OPTIONS` | `{}` | Keyword arguments for the app's `create_async_engine`, set in the app's `Config`: pool size, `connect_args`. `TestingConfig` resets it to `{}`, since its SQLite engine takes no asyncpg arguments. |
+| `SQLALCHEMY_ENGINE_OPTIONS` | `{}` | Keyword arguments for the app's `create_async_engine`, set in the app's `Config`: pool size, `connect_args`. `TestingConfig` resets it to `{}`, since its SQLite engine takes no asyncpg arguments; `migrated_app` keeps the app's own when the app sets its own database. |
 | `REDIS_URL` | unset | Stores sessions in Redis when the `full` extra is installed. `REDIS_SESSION` is read as a legacy alias. |
 
 ### Paths in the app's settings
@@ -94,6 +94,9 @@ Some limits are app config only, with no environment variable. Set them on your 
 
 | Key | Default | Purpose |
 |---|---|---|
+| `PERMANENT_SESSION_LIFETIME` | `3600` | Idle timeout in seconds; requests extend it at most every five minutes. See [Sessions](/authentication#sessions-and-rate-limits). |
+| `SECURITY_SESSION_MAX_AGE` | `timedelta(hours=8)` | Longest a session lasts after sign-in or the last password re-entry, however active; `None` for no limit. |
+| `SECURITY_FRESHNESS` | `timedelta(minutes=60)` | How recent a sign-in must be to change the password, 2FA, passkeys, or tokens. |
 | `STK_AUTH_ATTEMPT_LIMIT` | `10` | Login attempts per IP per minute. |
 | `STK_AUTH_REQUEST_LIMIT` | `120` | Auth requests per IP per minute. |
 | `STK_MCP_REQUEST_LIMIT` | `120` | MCP requests per agent token per minute. |

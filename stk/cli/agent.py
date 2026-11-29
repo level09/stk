@@ -8,6 +8,7 @@ from pathlib import Path
 
 import click
 
+import stk
 from stk.cli.base import cli_app, console
 from stk.cli.reports import (
     build_commands_report,
@@ -66,6 +67,38 @@ def inspect_commands(as_json, markdown):
     else:
         for command in report:
             click.echo(f"{command['usage']:48} {command['help']}")
+
+
+def docs_folder() -> Path:
+    """stk's docs pages: bundled in the wheel, or the checkout's own."""
+    here = Path(__file__).resolve().parents[1]
+    for folder in (here / "docs", here.parent / "docs/src/content/docs"):
+        if folder.is_dir():
+            return folder
+    raise click.ClickException("this stk install has no docs: https://docs.stkit.dev")
+
+
+@click.command()
+@click.argument("page", required=False)
+def docs(page):
+    """stk's docs for this installed version: the pages, or PAGE as Markdown."""
+    folder = docs_folder()
+    if page:
+        path = folder / f"{page.removesuffix('.md')}.md"
+        if not path.is_file():
+            raise click.ClickException(f"no page {page}; run uv run stk docs")
+        click.echo(path.read_text())
+        return
+    click.echo(
+        f"stk {stk.__version__} docs in {folder} (search: rg -uu <pattern> <folder>)\n"
+    )
+    for path in sorted(folder.glob("*.md")):
+        head = path.read_text().split("---")[1]
+        meta = dict(
+            line.split(": ", 1) for line in head.strip().splitlines() if ": " in line
+        )
+        description = meta.get("description", "").strip('"')
+        click.echo(f"  {path.stem:<16} {description}")
 
 
 @click.command()

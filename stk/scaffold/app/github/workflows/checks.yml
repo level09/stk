@@ -31,7 +31,7 @@ jobs:
       - name: Migrate
         run: uv run stk db upgrade
       - name: Unit tests
-        run: uv run python -m unittest discover -s tests -v
+        run: uv run stk test
       - name: Verify (lint, sanity, migrations)
         run: uv run stk verify --json
       - name: Browser smoke (behavioral)

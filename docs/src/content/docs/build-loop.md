@@ -188,7 +188,7 @@ A 200 response and green tests do not prove that columns, labels, or buttons ren
 
 Test configs subclass `TestingConfig` from `stk/settings.py`, not `Config`: `.env` loads at import, and `TestingConfig` pins the database, `STK_ENV`, sessions, mail, OAuth, passkeys, rate limits, and agent login so a developer's settings never reach a test. Pin anything else your test depends on.
 
-`uv run stk test` runs every module in `tests/` in its own process, as many at once as the machine has cores (`-j N` to choose, module names to run only those). Modules must not share state, which holds when each test gets its own database from `stk.testing` (see [Models](/models/)). It prints each module's result as it finishes, the output of each failure, and exits 1 if any failed. Never name a test method `run`: on `IsolatedAsyncioTestCase` it replaces `TestCase.run` and the class silently runs nothing. Run a new test once by its full name and see it reported.
+`uv run stk test` runs every `test_*.py` module under `tests/`, subfolders included, in its own process, as many at once as the machine has cores (`-j N` to choose, module names to run only those). Modules must not share state, which holds when each test gets its own database from `stk.testing` (see [Models](/models/)). It prints each module's result as it finishes, the output of each failure, and exits 1 if any failed. Never name a test method `run`: on `IsolatedAsyncioTestCase` it replaces `TestCase.run` and the class silently runs nothing. Run a new test once by its full name and see it reported.
 
 To stop a dev server, stop the process on its port (`lsof -tiTCP:5000 -sTCP:LISTEN | xargs kill`), not a process name pattern that can match another checkout's server.
 
