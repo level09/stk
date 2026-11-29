@@ -1,5 +1,15 @@
 # Changelog
 
+## v17.21.0 (2026-11-29)
+
+No migration required. An app made before 17.21 swaps its `CLAUDE.md` copy of stk's sections for the marked block once; `stk doctor` says how.
+
+- stk's docs ship in the wheel. `uv run stk docs` lists the installed version's pages and `uv run stk docs <page>` prints one, so an app's agents read the docs for the stk they run instead of the website's latest. The app template's `CLAUDE.md` points there.
+- stk's rules in an app's `CLAUDE.md` sit between `<!-- BEGIN:stk-agent-rules -->` markers, and `uv run stk run` in development rewrites them and the `stk-*` skills when stk is upgraded. Everything outside the block and every other skill stays the app's. `stk doctor` warns while they are stale. Apps never received rule changes or new skills after `stk init`: sealbook and salescontrol had no `stk-verify` skill.
+- `stk test` runs test modules in subfolders of `tests/`. It only collected `tests/test_*.py`, so a module in `tests/api/` never ran and the run still passed.
+- `migrated_app` keeps the app's `SQLALCHEMY_ENGINE_OPTIONS` when the app configures its own database, so a Postgres test runs with the app's pool and `connect_args`. `TestingConfig` reset them to `{}`.
+- Docs synced to the code: `CLAUDE.md` and the generated CI run `stk test` and point database tests at `stk.testing`; Configuration lists `PERMANENT_SESSION_LIFETIME`, `SECURITY_SESSION_MAX_AGE`, and `SECURITY_FRESHNESS`.
+
 ## v17.20.0 (2026-11-28)
 
 No migration required. Requires quart-security 2.5.0. A session without a sign-in time is signed out once after upgrading.

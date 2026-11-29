@@ -1,6 +1,6 @@
 [project]
 name = "stkit"
-version = "17.20.0"
+version = "17.21.0"
 description = "An async Quart framework optimized for AI-assisted development workflows"
 authors = [
     {name = "Level09", email = "hello@level09.com"}
@@ -77,10 +77,14 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["stk"]
 
+# The docs ride in the wheel, so an app's agents read the installed version's.
+[tool.hatch.build.targets.wheel.force-include]
+"docs/src/content/docs" = "stk/docs"
+
 # Listed, not walked: .claude/skills and .agents/skills link into the app template,
 # and hatch keeps a linked file under only one path, dropping the template's copy.
 [tool.hatch.build.targets.sdist]
-only-include = ["stk", "tests", "examples", "CHANGELOG.md", "SECURITY.md"]
+only-include = ["stk", "tests", "examples", "docs/src/content/docs", "CHANGELOG.md", "SECURITY.md"]
 
 [tool.ruff]
 line-length = 88
