@@ -206,7 +206,6 @@ def main():
 
     with ThreadPoolExecutor(args.jobs) as pool:
         runs = list(pool.map(lambda t: run_task(t, args, wheel, root), tasks))
-    records = [record for record, _ in runs]
     # Work folders are printed, not recorded: results.jsonl is committed.
     with (BENCH / "results.jsonl").open("a") as out:
         for record, work in runs:
@@ -225,12 +224,10 @@ def main():
             print(f"{record['task']:<18} {status:<32} {record['seconds']}s  {work}")
     if not any(work for _, work in runs):
         shutil.rmtree(root)
-    passed = sum(r["passed"] for r in records)
-    print(
-        f"\n{passed}/{len(records)} passed ({args.mode}{', bare' if args.bare else ''})"
-    )
+    passed = sum(record["passed"] for record, _ in runs)
+    print(f"\n{passed}/{len(runs)} passed ({args.mode}{', bare' if args.bare else ''})")
     # noop proves the tasks are not already done: every one must fail.
-    sys.exit(0 if passed == (0 if args.mode == "noop" else len(records)) else 1)
+    sys.exit(0 if passed == (0 if args.mode == "noop" else len(runs)) else 1)
 
 
 if __name__ == "__main__":

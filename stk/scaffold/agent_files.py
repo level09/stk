@@ -37,15 +37,14 @@ def sync_agent_files(root: Path, package: str, write: bool = True):
         return [], False  # stk's own repository: these are the originals
     template = (APP_TEMPLATE / "CLAUDE.md").read_text()
     start, end = _block(template)
-    wanted = {}
     claude = root / "CLAUDE.md"
     text = claude.read_text() if claude.exists() else ""
     at = _block(text)
     if at is None:
         return [], True
-    wanted[claude] = (
-        text[: at[0]] + render(template[start:end], package) + text[at[1] :]
-    )
+    wanted = {
+        claude: text[: at[0]] + render(template[start:end], package) + text[at[1] :]
+    }
     for source in SKILLS.rglob("*"):
         if source.is_file() and "__pycache__" not in source.parts:
             wanted[skills / source.relative_to(SKILLS)] = render(

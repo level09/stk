@@ -33,9 +33,8 @@ class BrowserCase(unittest.TestCase):
     def setUp(self):
         from shop.app import app
 
-        self.app = app
         database = self.enterContext(
-            throwaway_database_url(self.app.config["SQLALCHEMY_DATABASE_URI"])
+            throwaway_database_url(app.config["SQLALCHEMY_DATABASE_URI"])
         )
         env = _smoke_env(database)
         _run_smoke_setup(env, seed=None)
@@ -50,8 +49,9 @@ class BrowserCase(unittest.TestCase):
                 capture_output=True,
             )
         self.secret = env["SECRET_KEY"]
-        self.base = f"http://127.0.0.1:{_free_localhost_port()}"
-        server = _start_smoke_server(int(self.base.rsplit(":", 1)[1]), env)
+        port = _free_localhost_port()
+        self.base = f"http://127.0.0.1:{port}"
+        server = _start_smoke_server(port, env)
         self.addCleanup(_stop_smoke_server, server)
         _wait_for_smoke_server(self.base, server)
         playwright = self.enterContext(sync_playwright())

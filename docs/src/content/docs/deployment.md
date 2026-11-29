@@ -117,7 +117,9 @@ Postgres JIT compiles every query the planner costs above `jit_above_cost`, and 
 ```python
 class Config(stk.Config):
     if (stk.Config.SQLALCHEMY_DATABASE_URI or "").startswith("postgresql+asyncpg"):
-        SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"server_settings": {"jit": "off"}}}
+        SQLALCHEMY_ENGINE_OPTIONS = {
+            "connect_args": {"server_settings": {"jit": "off"}}
+        }
 ```
 
 Passwords must be unique and URL-safe because they are embedded in connection URLs. `STK_HOST` is the bare DNS name; Compose derives `https://` URLs from it. The certificate paths must be absolute, valid for that host, and readable by the Nginx container user (`DOCKER_UID`, default 1000). Renew certificates and reload Nginx before they expire.
