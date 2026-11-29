@@ -1,0 +1,95 @@
+diff --git a/shop/note/models.py b/shop/note/models.py
+index 239bc58..52cb9fe 100644
+--- a/shop/note/models.py
++++ b/shop/note/models.py
+@@ -15,7 +15,9 @@ class Note(Base):
+     name = Column(String(255), nullable=False)
+     description = Column(String(1024), nullable=True)
+     created_at = Column(DateTime, default=datetime.now, nullable=False)
+-    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=False)
++    updated_at = Column(
++        DateTime, default=datetime.now, onupdate=datetime.now, nullable=False
++    )
+ 
+     def to_dict(self) -> dict:
+         return {
+diff --git a/shop/note/templates/note/index.html b/shop/note/templates/note/index.html
+index 288caa8..37d0127 100644
+--- a/shop/note/templates/note/index.html
++++ b/shop/note/templates/note/index.html
+@@ -39,6 +39,10 @@
+                     </v-toolbar>
+                 </template>
+ 
++                <template v-slot:item.name="{ item }">
++                    <a :href="'/notes/' + item.id">${item.name}</a>
++                </template>
++
+                 <template v-slot:item.actions="{ item }">
+                     <v-icon small class="mr-2" @click="editItem(item)">ti ti-pencil</v-icon>
+                     <v-icon small @click="deleteItem(item)">ti ti-trash</v-icon>
+diff --git a/shop/note/templates/note/view.html b/shop/note/templates/note/view.html
+new file mode 100644
+index 0000000..d986780
+--- /dev/null
++++ b/shop/note/templates/note/view.html
+@@ -0,0 +1,31 @@
++{% extends 'layout.html' %}
++{% block content %}
++
++    <v-card class="ma-2 mt-12 w-100">
++        <v-toolbar>
++            <v-btn href="/notes/" icon="ti ti-arrow-left" variant="text" aria-label="Back to notes"></v-btn>
++            <v-toolbar-title>${note.name}</v-toolbar-title>
++        </v-toolbar>
++        <v-card-text style="white-space: pre-wrap">${note.description}</v-card-text>
++    </v-card>
++
++{% endblock %} {% block js %}
++
++    <script type="application/json" id="note-data">{{ note | tojson }}</script>
++    <script>
++        const {createApp} = Vue;
++        const {createVuetify} = Vuetify;
++
++        window.app = createApp({
++            mixins: [layoutMixin],
++            delimiters: config.delimiters,
++            data() {
++                // User text arrives as data, never as template: Vue would run it.
++                return {note: JSON.parse(document.getElementById('note-data').textContent)};
++            },
++        });
++
++        registerStkComponents(app);
++        app.use(createVuetify(config.vuetifyConfig)).mount("#app");
++    </script>
++{% endblock %}
+diff --git a/shop/note/views.py b/shop/note/views.py
+index c8779eb..a0e4dc9 100644
+--- a/shop/note/views.py
++++ b/shop/note/views.py
+@@ -3,7 +3,7 @@
+ import logging
+ 
+ import orjson as json
+-from quart import Blueprint, Response, g, render_template, request
++from quart import Blueprint, Response, abort, g, render_template, request
+ from quart_security import auth_required, current_user, roles_required
+ from sqlalchemy import func, select
+ from stk.user.models import Activity
+@@ -29,6 +29,14 @@ async def notes_page():
+     return await render_template("note/index.html")
+ 
+ 
++@bp_note.get("/notes/<int:id>")
++async def note_page(id):
++    note = await g.db_session.get(Note, id)
++    if note is None:
++        abort(404)
++    return await render_template("note/view.html", note=note.to_dict())
++
++
+ @bp_note.get("/api/notes")
+ async def api_notes_list():
+     page = request.args.get("page", 1, type=int)

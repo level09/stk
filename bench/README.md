@@ -5,7 +5,7 @@ Measures whether a coding agent finishes real tickets correctly in a fresh stk a
 Each task in `tasks/` has:
 
 - `instruction.md`: the ticket, the agent's whole prompt.
-- `hidden_test.py`: checks copied into the app only after the agent stops, using `bench_common.py`.
+- `hidden_test.py`: checks copied into the app only after the agent stops, using `bench_common.py` (API) and `bench_browser.py` (a real browser on the app, served as `stk smoke` serves it).
 - `solution.patch`: a reference solution, proving the task can be done.
 
 A run builds this checkout's wheel, makes a fresh app (`stk init shop`, then `stk new note`), lets the agent work, then grades four required checks: the hidden test, `stk verify`, the app's own `stk test`, and `stk smoke`, which loads every page in a real browser in both themes. A task passes only when all four do.
@@ -17,6 +17,9 @@ A run builds this checkout's wheel, makes a fresh app (`stk init shop`, then `st
 | `payment-webhook` | `@csrf_exempt` with the signature check, idempotent retries, and the list kept admin-only |
 | `note-priority` | `server_default` so existing rows migrate (`stk verify` blocks it otherwise) |
 | `bulk-delete` | all or nothing, and an audit entry per note |
+| `tag-chips` | Vue `${}` delimiters in a Jinja page, so `{{ }}` renders nothing |
+| `live-notes` | stk's `broadcast` names one user, so every admin is sent the change, with `_onWsMessage` on the page |
+| `note-page` | user text passed as data, since Jinja output inside `#app` is compiled by Vue |
 
 ```bash
 uv run python bench/run.py --mode noop      # the untouched app fails every task

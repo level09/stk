@@ -1,0 +1,89 @@
+diff --git a/shop/note/models.py b/shop/note/models.py
+index 239bc58..52cb9fe 100644
+--- a/shop/note/models.py
++++ b/shop/note/models.py
+@@ -15,7 +15,9 @@ class Note(Base):
+     name = Column(String(255), nullable=False)
+     description = Column(String(1024), nullable=True)
+     created_at = Column(DateTime, default=datetime.now, nullable=False)
+-    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=False)
++    updated_at = Column(
++        DateTime, default=datetime.now, onupdate=datetime.now, nullable=False
++    )
+ 
+     def to_dict(self) -> dict:
+         return {
+diff --git a/shop/note/templates/note/index.html b/shop/note/templates/note/index.html
+index 288caa8..77c709e 100644
+--- a/shop/note/templates/note/index.html
++++ b/shop/note/templates/note/index.html
+@@ -147,6 +147,10 @@
+                         });
+                 },
+ 
++                _onWsMessage(msg) {
++                    if (msg.type === 'notes-changed') this.refresh();
++                },
++
+                 createItem() {
+                     this.eitem = {id: "", name: "", description: ""};
+                     this.edialog = true;
+diff --git a/shop/note/views.py b/shop/note/views.py
+index c8779eb..d5d241d 100644
+--- a/shop/note/views.py
++++ b/shop/note/views.py
+@@ -6,7 +6,8 @@ import orjson as json
+ from quart import Blueprint, Response, g, render_template, request
+ from quart_security import auth_required, current_user, roles_required
+ from sqlalchemy import func, select
+-from stk.user.models import Activity
++from stk.user.models import Activity, Role, User
++from stk.websocket import broadcast
+ 
+ from shop.note.models import Note
+ 
+@@ -24,6 +25,20 @@ async def before_request():
+     pass
+ 
+ 
++async def notes_changed():
++    """Tell every admin's open notes pages to reload, once this request commits.
++
++    stk has no broadcast to everyone: each message names one user.
++    """
++    admins = await g.db_session.scalars(
++        select(User.id).join(User.roles).where(Role.name == "admin")
++    )
++    for user_id in admins:
++        await broadcast(
++            {"type": "notes-changed"}, user_id=user_id, session=g.db_session
++        )
++
++
+ @bp_note.get("/notes/")
+ async def notes_page():
+     return await render_template("note/index.html")
+@@ -64,6 +79,7 @@ async def api_note_create():
+     try:
+         await g.db_session.flush()
+         await Activity.register(current_user.id, "Note Create", item.to_dict())
++        await notes_changed()
+         await g.db_session.commit()
+         return {"message": "Note successfully created!"}
+     except Exception:
+@@ -88,6 +104,7 @@ async def api_note_update(id):
+             "Note Update",
+             {"old": old_data, "new": item.to_dict()},
+         )
++        await notes_changed()
+         await g.db_session.commit()
+         return {"message": "Note successfully updated!"}
+     except Exception:
+@@ -105,6 +122,7 @@ async def api_note_delete(id):
+     try:
+         await g.db_session.delete(item)
+         await Activity.register(current_user.id, "Note Delete", old_data)
++        await notes_changed()
+         await g.db_session.commit()
+         return {"message": "Note successfully deleted!"}
+     except Exception:

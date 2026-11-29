@@ -119,13 +119,18 @@ def grade(app, task):
     check("app tests", "uv run stk test")
     check("smoke", "uv run stk smoke --json")  # pages render, in both themes
     tests = app / "tests"
-    shutil.copy(BENCH / "bench_common.py", tests / "bench_common.py")
-    shutil.copy(task / "hidden_test.py", tests / "bench_hidden.py")
+    copied = {
+        tests / "bench_common.py": BENCH / "bench_common.py",
+        tests / "bench_browser.py": BENCH / "bench_browser.py",
+        tests / "bench_hidden.py": task / "hidden_test.py",
+    }
+    for target, source in copied.items():
+        shutil.copy(source, target)
     check(
         "hidden", f"PYTHONPATH={app} uv run python -m unittest -v bench_hidden", tests
     )
-    (tests / "bench_common.py").unlink()
-    (tests / "bench_hidden.py").unlink()
+    for target in copied:
+        target.unlink()
     return results, log
 
 
