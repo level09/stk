@@ -1,0 +1,47 @@
+diff --git a/shop/note/models.py b/shop/note/models.py
+index 239bc58..52cb9fe 100644
+--- a/shop/note/models.py
++++ b/shop/note/models.py
+@@ -15,7 +15,9 @@ class Note(Base):
+     name = Column(String(255), nullable=False)
+     description = Column(String(1024), nullable=True)
+     created_at = Column(DateTime, default=datetime.now, nullable=False)
+-    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=False)
++    updated_at = Column(
++        DateTime, default=datetime.now, onupdate=datetime.now, nullable=False
++    )
+ 
+     def to_dict(self) -> dict:
+         return {
+diff --git a/shop/note/views.py b/shop/note/views.py
+index c8779eb..f0e15d4 100644
+--- a/shop/note/views.py
++++ b/shop/note/views.py
+@@ -111,3 +111,27 @@ async def api_note_delete(id):
+         await g.db_session.rollback()
+         log.exception("Error deleting note")
+         return {"message": "Error deleting note"}, 412
++
++
++@bp_note.post("/api/notes/bulk-delete")
++async def api_notes_bulk_delete():
++    json_data = await request.json
++    ids = json_data.get("item", {}).get("ids", [])
++    if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
++        return {"message": "ids must be a list of note ids"}, 400
++    result = await g.db_session.execute(select(Note).where(Note.id.in_(ids)))
++    items = result.scalars().all()
++    missing = sorted(set(ids) - {item.id for item in items})
++    if missing:
++        return {"message": "Some notes do not exist", "missing": missing}, 404
++    try:
++        for item in items:
++            old_data = item.to_dict()
++            await g.db_session.delete(item)
++            await Activity.register(current_user.id, "Note Delete", old_data)
++        await g.db_session.commit()
++        return {"message": f"{len(items)} notes deleted"}
++    except Exception:
++        await g.db_session.rollback()
++        log.exception("Error deleting notes")
++        return {"message": "Error deleting notes"}, 412

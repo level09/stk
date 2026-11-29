@@ -42,6 +42,8 @@ Documentation that nothing checks is a guess with a date on it. `stk verify` fai
 
 Every failure names the fix. Change behavior and its docs page in the same commit, and the gate tells you which one you forgot.
 
+Whether all of this helps is measured, not assumed. `bench/` in stk's repository is a benchmark of tickets, each with one requirement it never states and checks the agent never sees, run against a fresh app with and without stk's `CLAUDE.md` and skills (`bench/README.md`).
+
 ## Several agents in one repository
 
 Give each agent its own git worktree and let one owner merge; agents sharing a working tree sweep each other's staged files into their commits. A worktree lacks ignored files, so link the main `.env` into it. Rebase a finished branch onto current `master` and run the gate on the combined result before merging.

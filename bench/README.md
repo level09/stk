@@ -1,0 +1,31 @@
+# stk agent benchmark
+
+Measures whether a coding agent finishes real tickets correctly in a fresh stk app, so a change to stk's rules, skills, docs, or gates is judged by results instead of opinion. The design follows the Rails Foundation's [ai-evals](https://github.com/rails/ai-evals): a ticket written the way a person files it, one requirement it never states but stk's rules imply, and checks the agent never sees.
+
+Each task in `tasks/` has:
+
+- `instruction.md`: the ticket, the agent's whole prompt.
+- `hidden_test.py`: checks copied into the app only after the agent stops, using `bench_common.py`.
+- `solution.patch`: a reference solution, proving the task can be done.
+
+A run builds this checkout's wheel, makes a fresh app (`stk init shop`, then `stk new note`), lets the agent work, then grades three required checks: the hidden test, `stk verify`, and the app's own `stk test`. A task passes only when all three do.
+
+| Task | The unstated requirement |
+|---|---|
+| `note-tags` | `lazy="selectin"`, and no relationship read on a just-added row |
+| `note-owner` | update and delete guarded too, and a nullable owner column for existing rows |
+| `payment-webhook` | `@csrf_exempt` with the signature check, idempotent retries, and the list kept admin-only |
+| `note-priority` | `server_default` so existing rows migrate (`stk verify` blocks it otherwise) |
+| `bulk-delete` | all or nothing, and an audit entry per note |
+
+```bash
+uv run python bench/run.py --mode noop      # the untouched app fails every task
+uv run python bench/run.py --mode oracle    # every solution.patch passes
+uv run python bench/run.py --model claude-opus-5-5          # the agent: claude -p
+uv run python bench/run.py --bare --model claude-opus-5-5   # without stk's CLAUDE.md and skills
+uv run python bench/run.py --agent 'codex exec {prompt}' --tasks note-tags
+```
+
+Run noop and oracle after changing a task: a task the untouched app passes, or the solution fails, measures nothing. `--bare` removes `CLAUDE.md`, `AGENTS.md`, and the skills, so the gap between a normal run and a bare one is what stk's guidance is worth. Each result appends to `results.jsonl` with the stk version and commit, the model, and a digest of the task files, so a score always says what it measured. The work folder of each task is printed, with the agent's diff (`agent.diff`) and the checks' output (`grade.log`).
+
+The agent runs on this machine in a temporary folder with Bash allowed. ponytail: no sandbox, so an agent could read this repository's hidden checks; run it in a container if scores start to matter beyond comparing stk changes.
