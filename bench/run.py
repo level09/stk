@@ -4,7 +4,8 @@ Each task is a ticket (instruction.md) with one requirement it never states
 but stk's rules imply, and hidden checks (hidden_test.py) the agent never sees.
 A run builds this checkout's wheel, makes a fresh app with a notes module per
 task, lets the agent work, then copies the hidden checks in and grades:
-required checks are the hidden test, `stk verify`, and the app's own tests.
+required checks are the hidden test, `stk verify`, the app's own tests, and
+`stk smoke` (every page renders in a real browser).
 
     uv run python bench/run.py --mode oracle    # each solution.patch passes
     uv run python bench/run.py --mode noop      # the untouched app fails
@@ -116,6 +117,7 @@ def grade(app, task):
 
     check("verify", "uv run stk verify --json")
     check("app tests", "uv run stk test")
+    check("smoke", "uv run stk smoke --json")  # pages render, in both themes
     tests = app / "tests"
     shutil.copy(BENCH / "bench_common.py", tests / "bench_common.py")
     shutil.copy(task / "hidden_test.py", tests / "bench_hidden.py")

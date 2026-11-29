@@ -8,7 +8,7 @@ Each task in `tasks/` has:
 - `hidden_test.py`: checks copied into the app only after the agent stops, using `bench_common.py`.
 - `solution.patch`: a reference solution, proving the task can be done.
 
-A run builds this checkout's wheel, makes a fresh app (`stk init shop`, then `stk new note`), lets the agent work, then grades three required checks: the hidden test, `stk verify`, and the app's own `stk test`. A task passes only when all three do.
+A run builds this checkout's wheel, makes a fresh app (`stk init shop`, then `stk new note`), lets the agent work, then grades four required checks: the hidden test, `stk verify`, the app's own `stk test`, and `stk smoke`, which loads every page in a real browser in both themes. A task passes only when all four do.
 
 | Task | The unstated requirement |
 |---|---|
