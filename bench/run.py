@@ -137,6 +137,8 @@ def run_task(task, args, wheel, root):
     elif args.mode == "agent":
         prompt = (task / "instruction.md").read_text()
         command = args.agent.format(prompt=shlex.quote(prompt))
+        if args.model and args.agent == AGENT:
+            command += f" --model {shlex.quote(args.model)}"
         try:
             result = sh(command, app, timeout=args.timeout, check=False)
             record["agent_exit"] = result.returncode
@@ -169,7 +171,7 @@ def main():
     parser.add_argument("--tasks", help="comma-separated task names (default: all)")
     parser.add_argument("--agent", default=AGENT, help="command; {prompt} is quoted in")
     parser.add_argument(
-        "--model", help="recorded with the result, e.g. claude-opus-5-5"
+        "--model", help="passed to claude and recorded, e.g. claude-opus-5-5"
     )
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("-j", "--jobs", type=int, default=3)
