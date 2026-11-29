@@ -159,7 +159,9 @@ def run_task(task, args, wheel, root):
         except subprocess.TimeoutExpired:
             record["agent_exit"] = "timeout"
         (work / "agent.diff").write_text(
-            sh("git add -A && git diff --cached && git reset -q", app, check=False).stdout
+            sh(
+                "git add -A && git diff --cached && git reset -q", app, check=False
+            ).stdout
         )
     checks, log = grade(app, task)
     record.update(
@@ -168,6 +170,10 @@ def run_task(task, args, wheel, root):
         seconds=round(time.monotonic() - started),
     )
     (work / "grade.log").write_text(json.dumps(log, indent=1))
+    # Each folder holds a whole virtualenv: keep only the surprises to inspect.
+    if record["passed"] == (args.mode != "noop"):
+        shutil.rmtree(work)
+        return record, ""
     return record, work
 
 
@@ -217,6 +223,8 @@ def main():
             failed = [name for name, ok in record["checks"].items() if not ok]
             status = "PASS" if record["passed"] else f"FAIL ({', '.join(failed)})"
             print(f"{record['task']:<18} {status:<32} {record['seconds']}s  {work}")
+    if not any(work for _, work in runs):
+        shutil.rmtree(root)
     passed = sum(r["passed"] for r in records)
     print(
         f"\n{passed}/{len(records)} passed ({args.mode}{', bare' if args.bare else ''})"
