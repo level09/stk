@@ -159,7 +159,7 @@ def run_task(task, args, wheel, root):
         except subprocess.TimeoutExpired:
             record["agent_exit"] = "timeout"
         (work / "agent.diff").write_text(
-            sh("git add -A && git diff --cached", app, check=False).stdout
+            sh("git add -A && git diff --cached && git reset -q", app, check=False).stdout
         )
     checks, log = grade(app, task)
     record.update(
