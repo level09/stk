@@ -21,8 +21,7 @@
 
 <p align="center">
   <a href="https://docs.stkit.dev">Docs</a> &middot;
-  <a href="https://docs.stkit.dev/llms.txt">llms.txt</a> &middot;
-  <a href="https://github.com/level09/stk/wiki">Tutorials</a>
+  <a href="https://docs.stkit.dev/llms.txt">llms.txt</a>
 </p>
 
 ---
@@ -50,9 +49,9 @@ stk ships what actually matters:
 
 **SQLite by default.** Deploy anywhere. No managed database required. PostgreSQL when you need it, not when the framework demands it.
 
-**No Celery, no Redis (unless you want them).** Background tasks run on asyncio. Session store works with cookies or Redis. Complexity is opt-in.
+**No Celery, no Redis (unless you want them).** Background tasks run on asyncio, and durable jobs that survive a restart are rows in your own database drained by `stk worker`. Session store works with cookies or Redis. Complexity is opt-in.
 
-**Built to be operated by agents.** `stk inspect` reports routes, auth guards, models, and commands as JSON. `stk verify` and `stk smoke` are a real gate: lint, migration drift, and a real browser that fails on console errors and invisible text. The docs ship in the repo and the gate fails when they drift from the code.
+**Built to be operated by agents.** `stk inspect` reports routes, auth guards, models, and commands as JSON. `stk verify` and `stk smoke` are a real gate: lint, migration drift, and a real browser that fails on console errors and invisible text. The docs ship in the wheel, so `stk docs` prints the pages for the installed version, and the gate fails when they drift from the code. An app can expose its own functions to agents as MCP tools.
 
 > **Want payments?** [ReadyKit](https://readykit.dev) adds Stripe, multi-tenancy, and teams on top of stk.
 
@@ -62,7 +61,7 @@ stk ships what actually matters:
 - **Admin dashboard:** users, roles, and an activity audit log, with server-paginated tables and JSON APIs.
 - **Real-time:** authenticated, origin-checked WebSockets that push to a named user and close when the session ends.
 - **Frontend:** Vue 3 and Vuetify 4 with no build step, dark mode, collapsible sidebar, notifications, Tabler Icons.
-- **Tooling:** one CLI, `stk`: run, shell, new, db, doctor, verify, smoke, inspect, report, and user management.
+- **Tooling:** one CLI, `stk`: init, run, worker, shell, new, docs, db, doctor, test, verify, smoke, inspect, report, and user management.
 - **Deploy:** a one-command VPS script (Caddy, systemd, hardened OS) or Docker Compose with PostgreSQL, Redis, and Nginx.
 
 ## Stack
@@ -74,7 +73,7 @@ stk ships what actually matters:
 | ORM | SQLAlchemy 2.0+ async |
 | Database | SQLite (default), PostgreSQL (optional) |
 | Migrations | Alembic |
-| Auth | [quart-security](https://quart-security.readthedocs.io/) (2FA, WebAuthn, OAuth) |
+| Auth | [quart-security](https://github.com/level09/quart-security) (2FA, WebAuthn, OAuth) |
 | Frontend | Vue 3, Vuetify 4, Axios |
 | Server | Uvicorn (ASGI) behind Caddy or Nginx |
 
