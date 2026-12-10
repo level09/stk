@@ -9,6 +9,8 @@ from quart import current_app
 async def send_email(subject, recipient, body, html=None, sender=None):
     """Send an email asynchronously using aiosmtplib."""
     app = current_app._get_current_object()
+    if not app.config.get("MAIL_SERVER"):
+        raise RuntimeError("MAIL_SERVER is not set, so stk cannot send email")
     sender = sender or app.config.get("SECURITY_EMAIL_SENDER", "noreply@localhost")
     if isinstance(sender, tuple):
         sender = f"{sender[0]} <{sender[1]}>"
@@ -23,7 +25,7 @@ async def send_email(subject, recipient, body, html=None, sender=None):
 
     await aiosmtplib.send(
         msg,
-        hostname=app.config.get("MAIL_SERVER", "localhost"),
+        hostname=app.config["MAIL_SERVER"],
         port=app.config.get("MAIL_PORT", 465),
         username=app.config.get("MAIL_USERNAME"),
         password=app.config.get("MAIL_PASSWORD"),

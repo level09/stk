@@ -1,5 +1,12 @@
 # Changelog
 
+## v17.21.2 (2026-12-10)
+
+No migration required. An existing app with the sample's `MAIL_SERVER=smtp.sendgrid.net` in its `.env` empties `MAIL_SERVER`, `MAIL_USERNAME` and `MAIL_PASSWORD` or sets real ones.
+
+- A new app has mail off. The `.env` that `stk init` wrote set `MAIL_SERVER=smtp.sendgrid.net` with placeholder credentials, so `send_email` attempted a real SMTP login and failed with `SMTPServerDisconnected`, and a deployed app with `STK_PUBLIC_URL` offered a password reset that could not send. An empty `MAIL_SERVER` counts as unset, and `send_email` raises a clear error when it is.
+- `MAIL_PORT`, `MAIL_USE_SSL` and `MAIL_USE_TLS` are read from the environment, so an app can relay through port 587 with STARTTLS. Port 465 with SSL was hardcoded.
+
 ## v17.21.1 (2026-11-29)
 
 No migration required.

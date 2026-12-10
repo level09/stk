@@ -80,7 +80,10 @@ See [Authentication](/authentication#oauth).
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `MAIL_SERVER` | unset | SMTP host; port 465 with SSL. |
+| `MAIL_SERVER` | unset | SMTP host. Unset or empty, mail is off: `send_email` raises and password reset stays off. |
+| `MAIL_PORT` | `465` | SMTP port. |
+| `MAIL_USE_SSL` | `True` | Implicit TLS, for port 465. |
+| `MAIL_USE_TLS` | `False` | STARTTLS, for port 587: set it with `MAIL_USE_SSL=False`. |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | unset | SMTP credentials. |
 | `SECURITY_EMAIL_SENDER` | `info@domain.com` | From address. |
 

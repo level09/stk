@@ -40,9 +40,10 @@ GITHUB_OAUTH_CLIENT_SECRET=your_github_client_secret
 OAUTHLIB_INSECURE_TRANSPORT=1
 
 # === MAIL (optional) ===
-MAIL_SERVER=smtp.sendgrid.net
-MAIL_USERNAME=sendgrid
-MAIL_PASSWORD=sendgrid_secure_password
+# Mail stays off until MAIL_SERVER is set. Port 587 relays: MAIL_PORT=587, MAIL_USE_SSL=False, MAIL_USE_TLS=True
+MAIL_SERVER=
+MAIL_USERNAME=
+MAIL_PASSWORD=
 SECURITY_EMAIL_SENDER=info@domain.com
 
 # === SESSION & COOKIES ===

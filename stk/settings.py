@@ -105,9 +105,12 @@ class Config:
     )
 
     # Email settings (used by aiosmtplib via AsyncMailUtil)
-    MAIL_SERVER = os.environ.get("MAIL_SERVER")
-    MAIL_PORT = 465
-    MAIL_USE_SSL = True
+    # Empty means unset, so a blank MAIL_SERVER= in .env leaves mail off.
+    MAIL_SERVER = os.environ.get("MAIL_SERVER") or None
+    # Implicit TLS on 465 by default; 587 relays use MAIL_USE_SSL=False, MAIL_USE_TLS=True.
+    MAIL_PORT = int(os.environ.get("MAIL_PORT", "465"))
+    MAIL_USE_SSL = os.environ.get("MAIL_USE_SSL", "True").lower() == "true"
+    MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "False").lower() == "true"
     MAIL_USERNAME = os.environ.get("MAIL_USERNAME")
     MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
     SECURITY_EMAIL_SENDER = os.environ.get("SECURITY_EMAIL_SENDER", "info@domain.com")

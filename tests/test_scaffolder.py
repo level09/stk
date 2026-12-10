@@ -8,6 +8,7 @@ step must see the app as a new process would.
 import ast
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -17,6 +18,7 @@ import unittest
 from pathlib import Path
 
 from alembic.script import ScriptDirectory
+from dotenv import dotenv_values
 
 import stk
 from stk.migrations import CORE_LABEL, SCRIPT_DIR
@@ -308,6 +310,32 @@ class InitAndNewTests(unittest.TestCase):
         ci = (self.app / ".github/workflows/checks.yml").read_text()
         [image] = re.findall(r"image: '?(postgres:[\w.-]+)", compose)
         self.assertIn(f"image: {image}", ci)
+
+    def test_init_leaves_mail_off(self):
+        # A placeholder host made send_email attempt a real SMTP login and
+        # turned password reset on once STK_PUBLIC_URL was set.
+        env = dotenv_values(self.app / ".env")
+        for key in ("MAIL_SERVER", "MAIL_USERNAME", "MAIL_PASSWORD"):
+            self.assertEqual(env[key], "", key)
+        config = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "from stk.settings import Config as C;"
+                "print(C.MAIL_SERVER, C.MAIL_PORT, C.MAIL_USE_SSL, C.MAIL_USE_TLS)",
+            ],
+            cwd=self.app,
+            capture_output=True,
+            text=True,
+            env={
+                # The suite's own .env may set mail; the app's .env decides here.
+                **{k: v for k, v in os.environ.items() if not k.startswith("MAIL_")},
+                "MAIL_PORT": "587",
+                "MAIL_USE_SSL": "False",
+                "MAIL_USE_TLS": "True",
+            },
+        )
+        self.assertEqual(config.stdout.split(), ["None", "587", "False", "True"])
 
     def test_init_refuses_an_existing_directory(self):
         result = _stk("init", "acme", cwd=self.tmp.name)
