@@ -111,8 +111,8 @@ index 0000000..a9e52d0
 +
 +import hashlib
 +import hmac
++import json
 +
-+import orjson as json
 +from quart import Blueprint, Response, current_app, g, request
 +from quart_security import auth_required, roles_required
 +from sqlalchemy import func, select

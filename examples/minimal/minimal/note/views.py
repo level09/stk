@@ -1,8 +1,8 @@
 """Views for note blueprint."""
 
+import json
 import logging
 
-import orjson as json
 from quart import Blueprint, Response, g, render_template, request
 from quart_security import auth_required, current_user, roles_required
 from sqlalchemy import func, select

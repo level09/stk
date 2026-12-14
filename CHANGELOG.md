@@ -1,5 +1,11 @@
 # Changelog
 
+## v17.22.0 (2026-12-14)
+
+No migration required for stk's tables. An app that does `import orjson` adds `orjson` to its own dependencies or switches to `import json`, which is what `stk new` now writes.
+
+- stk no longer depends on orjson and serializes with the standard library's `json`. orjson 3.13.0, its latest release, has four advisories with no fix (PYSEC-2026-4403 to 4406), and two are heap buffer overflows in `dumps()` reachable through user-entered strings in a list response. An MCP tool's return value must now be serializable by `json`: return datetimes as `.isoformat()` strings.
+
 ## v17.21.2 (2026-12-10)
 
 No migration required. An existing app with the sample's `MAIL_SERVER=smtp.sendgrid.net` in its `.env` empties `MAIL_SERVER`, `MAIL_USERNAME` and `MAIL_PASSWORD` or sets real ones.

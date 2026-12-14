@@ -7,10 +7,11 @@ description: "List and mutation endpoints, error conventions, CSRF, webhooks, fe
 
 ## List endpoints
 
-Lists paginate manually and serialize with `orjson`. The response shape is `{items, total, perPage}`, which is what the frontend's [server-paginated table](/frontend#server-paginated-table) expects.
+Lists paginate manually and serialize with the standard library's `json`, so `to_dict()` returns datetimes as `.isoformat()` strings. The response shape is `{items, total, perPage}`, which is what the frontend's [server-paginated table](/frontend#server-paginated-table) expects.
 
 ```python
-import orjson as json
+import json
+
 from quart import Response, g, request
 from sqlalchemy import func, or_, select
 
@@ -198,7 +199,7 @@ async def search_notes(arguments):
     return {"notes": notes}
 ```
 
-The tool receives arguments already validated against its JSON Schema, and runs as the token's user: `current_user` and `g.db_session` work as in a handler, so apply the same ownership checks a route would. A returned object becomes `structuredContent`; raise `ToolError` for a message the agent can act on. stk commits after the tool returns and rolls back on any error, then logs one `MCP Tool Call` activity naming the tool and token, never the arguments.
+The tool receives arguments already validated against its JSON Schema, and runs as the token's user: `current_user` and `g.db_session` work as in a handler, so apply the same ownership checks a route would. A returned object becomes `structuredContent` and must be serializable by the standard library's `json` (return datetimes as `.isoformat()` strings); raise `ToolError` for a message the agent can act on. stk commits after the tool returns and rolls back on any error, then logs one `MCP Tool Call` activity naming the tool and token, never the arguments.
 
 Each user creates and revokes tokens at `/tokens/` (Account → Agent Tokens). A token is shown once, stored only as its sha256, and expires after 90 days. A password change, an admin email change or "log out everywhere" revokes every token the user holds. Its scopes are roles the user holds; a tool with `role="editor"` needs a token scoped to `editor` and a user who still holds that role, checked on every call. A tool without a role is open to any valid token. `tools/list` shows each token only the tools it can call.
 

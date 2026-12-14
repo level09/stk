@@ -90,9 +90,9 @@ diff --git a/shop/note/views.py b/shop/note/views.py
 index c8779eb..248201c 100644
 --- a/shop/note/views.py
 +++ b/shop/note/views.py
-@@ -4,7 +4,7 @@ import logging
+@@ -4,7 +4,7 @@ import json
+ import logging
  
- import orjson as json
  from quart import Blueprint, Response, g, render_template, request
 -from quart_security import auth_required, current_user, roles_required
 +from quart_security import auth_required, current_user

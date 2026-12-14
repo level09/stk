@@ -1,6 +1,6 @@
+import json
 from datetime import datetime
 
-import orjson as json
 from quart import Blueprint, Response, g, request
 from quart_security import auth_required, current_user
 from sqlalchemy import func, select, update

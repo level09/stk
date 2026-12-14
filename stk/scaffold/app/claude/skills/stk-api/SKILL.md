@@ -27,7 +27,7 @@ Existing API routes:
    - `DELETE /api/<singular>/<id>` — Delete
 
 3. **Follow the conventions** in https://docs.stkit.dev/api/: blueprint-level auth, `{item: {...}}`
-   payloads, `{items, total, perPage}` list responses via `orjson`, `Activity.register` on
+   payloads, `{items, total, perPage}` list responses via stdlib `json`, `Activity.register` on
    every mutation, rollback plus `log.exception` on failure, and `{"message": ...}` with
    400/404/412. The reference implementation is what `uv run stk new` writes
    (`render_views` in `stk/scaffold/templates.py`); match it.

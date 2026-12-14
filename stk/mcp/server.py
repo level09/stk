@@ -5,10 +5,10 @@ no SSE, no server-to-client requests."""
 
 import base64
 import binascii
+import json
 import logging
 from dataclasses import dataclass
 
-import orjson
 from jsonschema.exceptions import best_match
 from quart import Response, current_app, g
 
@@ -44,7 +44,7 @@ def allowed(tool, caller):
 
 def _json(payload, status=200, headers=None):
     return Response(
-        orjson.dumps(payload),
+        json.dumps(payload),
         status=status,
         content_type="application/json",
         headers=headers,
@@ -185,7 +185,7 @@ async def _call_tool(caller, rid, params):
         return _text(rid, f"Invalid arguments: {invalid.message}", is_error=True)
     try:
         value = await tool.fn(arguments)
-        text = orjson.dumps(value).decode()
+        text = json.dumps(value)
     except ToolError as exc:
         await db.rollback()
         await Activity.register(user_id, "MCP Tool Call", audit | {"error": str(exc)})

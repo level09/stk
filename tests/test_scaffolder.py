@@ -134,8 +134,8 @@ class RenderViewsTests(unittest.TestCase):
     def test_delete_endpoint(self):
         self.assertIn('methods=["DELETE"]', self.src)
 
-    def test_orjson_import(self):
-        self.assertIn("import orjson as json", self.src)
+    def test_json_import(self):
+        self.assertIn("import json\n", self.src)
 
     def test_auth_required(self):
         self.assertIn('@auth_required("session")', self.src)

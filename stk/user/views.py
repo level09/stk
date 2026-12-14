@@ -1,8 +1,8 @@
 import datetime
+import json
 import logging
 from uuid import uuid4
 
-import orjson as json
 from quart import Blueprint, Response, current_app, g, render_template, request, session
 from quart_security import (
     auth_required,

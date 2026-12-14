@@ -1,12 +1,12 @@
 """Durable jobs: enqueue, claim, retry, failure, and recovery of a dead worker's job."""
 
 import asyncio
+import json
 import os
 import signal
 import unittest
 from datetime import datetime, timedelta
 
-import orjson
 from quart import g
 from sqlalchemy import select, update
 
@@ -233,7 +233,7 @@ class JobTests(unittest.IsolatedAsyncioTestCase):
             async with ext.async_session_factory() as db:
                 g.db_session = db
                 response = await api_jobs()
-        body = orjson.loads(await response.get_data())
+        body = json.loads(await response.get_data())
         self.assertEqual(body["total"], 1)
         self.assertEqual(body["items"][0]["id"], failed)
 

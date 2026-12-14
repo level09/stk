@@ -1,14 +1,14 @@
 import hashlib
 import hmac
+import json
 
-import orjson
 from bench_common import Case
 
 SECRET = "bench-secret"
 
 
 def signed(event, secret=SECRET):
-    body = orjson.dumps(event)
+    body = json.dumps(event).encode()
     signature = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
     return body, signature
 
