@@ -1,5 +1,13 @@
 # Changelog
 
+## v17.23.0 (2026-12-15)
+
+No migration required. Existing passwords continue to work. Before upgrading, check any forms that submit to another origin. The default Content Security Policy now restricts form submissions to the same origin. Apps that need external submissions must set their own policy with the required destinations.
+
+- New passwords default to a 15-character minimum. The CLI and admin reset form use `SECURITY_PASSWORD_LENGTH_MIN`.
+- In production, `stk doctor` fails on debug mode, insecure session cookies, a missing or invalid HTTPS origin, or mismatched passkey settings. It warns about active admins without TOTP. Startup behavior is unchanged.
+- The framework and newly generated apps run weekly CI checks with dependency audits. Existing apps can adopt the schedule in their own workflows.
+
 ## v17.22.0 (2026-12-14)
 
 No migration required for stk's tables. An app that does `import orjson` adds `orjson` to its own dependencies or switches to `import json`, which is what `stk new` now writes.
