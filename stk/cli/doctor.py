@@ -6,6 +6,7 @@ the vendored assets present, is the test-only login accidentally exposed.
 """
 
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, select
 
@@ -136,22 +137,34 @@ def _check_migrations(app):
     return _finding("migrations", OK, f"at heads ({', '.join(sorted(heads))})")
 
 
-def _check_admin():
+def _check_admin(config):
     from stk.user.models import Role, User
 
     async def _count():
         async with ext.async_session_factory() as session:
             statement = (
-                select(func.count())
+                select(
+                    func.count(),
+                    func.count().filter(
+                        User.active.is_(True), User.tf_primary_method.is_(None)
+                    ),
+                )
                 .select_from(User)
                 .where(User.roles.any(Role.name == "admin"))
             )
-            return (await session.execute(statement)).scalar_one()
+            return (await session.execute(statement)).one()
 
     try:
-        admins = run_async(_count())
+        admins, unenrolled = run_async(_count())
     except Exception as exc:
         return _finding("admin user", FAIL, str(exc), "uv run stk db upgrade")
+    if unenrolled and config.get("STK_ENV") == "production":
+        return _finding(
+            "admin user",
+            WARN,
+            f"{unenrolled} active admin(s) without TOTP",
+            "enroll each active admin in two-factor authentication",
+        )
     if admins:
         return _finding("admin user", OK, f"{admins} admin(s)")
     return _finding("admin user", WARN, "no admin user", "uv run stk install")
@@ -203,6 +216,43 @@ def _check_public_url(config):
             "set STK_PUBLIC_URL to the origin users visit, e.g. https://app.example.com",
         )
     return _finding("public url", OK, config.get("STK_PUBLIC_URL") or "development")
+
+
+def _check_production(config):
+    if config.get("STK_ENV") != "production":
+        return _finding("production", OK, "not in production mode")
+    fixes = []
+    if config["DEBUG"]:
+        fixes.append("QUART_DEBUG=0")
+    if not config["SESSION_COOKIE_SECURE"]:
+        fixes.append("SESSION_COOKIE_SECURE=True")
+    url = config.get("STK_PUBLIC_URL") or ""
+    try:
+        origin = urlsplit(url)
+        valid = (
+            origin.scheme == "https"
+            and origin.hostname
+            and origin.username is None
+            and origin.port != 0
+            and origin.path in ("", "/")
+            and not origin.query
+            and not origin.fragment
+            and not any(c.isspace() for c in url)
+        )
+    except ValueError:
+        valid = False
+    if not valid:
+        fixes.append("set STK_PUBLIC_URL to an HTTPS origin")
+    elif config["SECURITY_WEBAUTHN"]:
+        if config.get("SECURITY_WAN_RP_ID") != origin.hostname:
+            fixes.append("match SECURITY_WAN_RP_ID to the public hostname")
+        if config.get("SECURITY_WAN_EXPECTED_ORIGIN") != url.rstrip("/"):
+            fixes.append("match SECURITY_WAN_EXPECTED_ORIGIN to the public origin")
+    if fixes:
+        return _finding(
+            "production", FAIL, "unsafe production settings", ", ".join(fixes)
+        )
+    return _finding("production", OK, "debug off, secure cookies and HTTPS origin")
 
 
 def _check_browser():
@@ -326,9 +376,10 @@ def build_doctor_report():
             _check_secrets(app.config),
             _check_database(app.config),
             _check_migrations(app),
-            _check_admin(),
+            _check_admin(app.config),
             _check_agent_login(app.config),
             _check_public_url(app.config),
+            _check_production(app.config),
             _check_overrides(app),
             _check_agent_files(app),
         ]

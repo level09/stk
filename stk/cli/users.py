@@ -8,12 +8,22 @@ from uuid import uuid4
 import click
 from email_validator import EmailNotValidError, validate_email
 from quart_security import hash_password
+from quart_security.password import validate_password
 from sqlalchemy import select
 
 import stk.extensions as ext
 from stk.agent_login import create_agent_login_token
 from stk.cli.base import cli_app, console, run_async
 from stk.user.models import Role, User
+
+
+def _hash_password(app, password):
+    errors = validate_password(
+        password, min_length=app.config["SECURITY_PASSWORD_LENGTH_MIN"]
+    )
+    if errors:
+        raise click.BadParameter(errors[0], param_hint="password")
+    return hash_password(password, app=app)
 
 
 def _check_email(email):
@@ -93,7 +103,7 @@ def install(email, password):
             user = User(
                 email=email,
                 name="Super Admin",
-                password=hash_password(password, app=app),
+                password=_hash_password(app, password),
                 active=True,
                 confirmed_at=datetime.now(),
             )
@@ -114,7 +124,7 @@ def install(email, password):
 
 @click.command()
 @click.option("-e", "--email", prompt=True, default=None)
-@click.option("-p", "--password", prompt=True, default=None)
+@click.option("-p", "--password", hide_input=True, prompt=True, default=None)
 def create(email, password):
     """Creates a user using an email."""
     _check_email(email)
@@ -130,7 +140,7 @@ def create(email, password):
             else:
                 user = User(
                     email=email,
-                    password=hash_password(password, app=app),
+                    password=_hash_password(app, password),
                     active=True,
                     confirmed_at=datetime.now(),
                 )
@@ -186,8 +196,8 @@ def add_role(email, role):
 def reset(email, password):
     """Reset a user password using email"""
     app = cli_app()
+    pwd = _hash_password(app, password)
     try:
-        pwd = hash_password(password, app=app)
 
         async def _run():
             async with ext.async_session_factory() as session:

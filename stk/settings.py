@@ -63,7 +63,7 @@ class Config:
     SECURITY_API_ENABLED_METHODS = ["session"]
 
     SECURITY_FRESHNESS = timedelta(minutes=60)
-    SECURITY_PASSWORD_LENGTH_MIN = 12
+    SECURITY_PASSWORD_LENGTH_MIN = 15
 
     SECURITY_TOTP_ISSUER = "stk"
 

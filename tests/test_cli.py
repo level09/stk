@@ -69,6 +69,58 @@ class PublicUrlDoctorTest(unittest.TestCase):
         set_url = {"STK_PUBLIC_URL": "https://app.example.com"}
         self.assertEqual(_check_public_url(set_url)["status"], "ok")
 
+    def test_production_settings(self):
+        from stk.cli.doctor import _check_production
+
+        config = {
+            "STK_ENV": "production",
+            "DEBUG": False,
+            "SESSION_COOKIE_SECURE": True,
+            "STK_PUBLIC_URL": "https://app.example.com/",
+            "SECURITY_WEBAUTHN": True,
+            "SECURITY_WAN_RP_ID": "app.example.com",
+            "SECURITY_WAN_EXPECTED_ORIGIN": "https://app.example.com",
+        }
+        self.assertEqual(_check_production(config)["status"], "ok")
+        for override in [
+            {"DEBUG": True},
+            {"SESSION_COOKIE_SECURE": False},
+            {"SECURITY_WAN_RP_ID": None},
+            {"SECURITY_WAN_EXPECTED_ORIGIN": "https://other.example.com"},
+            *[
+                {"STK_PUBLIC_URL": url, "SECURITY_WEBAUTHN": False}
+                for url in [
+                    None,
+                    "http://app.example.com",
+                    "https://app.example.com/path",
+                    "https://user@app.example.com",
+                    "https://app.example.com:bad",
+                    "https://[",
+                ]
+            ],
+        ]:
+            with self.subTest(override=override):
+                self.assertEqual(_check_production(config | override)["status"], "fail")
+
+
+class PasswordPolicyTest(unittest.TestCase):
+    def test_cli_uses_configured_minimum(self):
+        from types import SimpleNamespace
+
+        import click
+
+        from stk.cli.users import _hash_password
+        from stk.settings import Config
+
+        self.assertEqual(Config.SECURITY_PASSWORD_LENGTH_MIN, 15)
+        app = SimpleNamespace(config={"SECURITY_PASSWORD_LENGTH_MIN": 18})
+        with patch("stk.cli.users.hash_password") as hash_password:
+            with self.assertRaises(click.BadParameter):
+                _hash_password(app, "x" * 17)
+            hash_password.assert_not_called()
+            _hash_password(app, "x" * 18)
+            hash_password.assert_called_once_with("x" * 18, app=app)
+
 
 class DowngradeArgumentTest(unittest.TestCase):
     def test_relative_revision_is_accepted(self):

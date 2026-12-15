@@ -28,6 +28,10 @@ SECURITY_WAN_EXPECTED_ORIGIN=https://app.example.com
 
 `SECRET_KEY` also derives the default key for encrypted TOTP seeds, so keep it stable, or move to `SECURITY_TOTP_ENCRYPTION_KEYS` as described in [Authentication](/authentication). Back up the MFA keys separately from the database.
 
+Run `uv run stk doctor` with the production settings before deployment. It fails on debug mode, insecure session cookies, an invalid or missing HTTPS origin, or mismatched passkey settings when WebAuthn is enabled. It warns about active admins without TOTP. These checks do not block app startup.
+
+The framework and newly generated app workflows run weekly on Mondays, including a locked dependency audit. Commit the app's `uv.lock`. Existing apps need to update their own workflows.
+
 Trust proxy headers only from your own proxy. Rate limits key on the client IP, so a misconfigured proxy either collapses all users onto one IP or lets clients spoof theirs.
 
 ## Upgrading an existing deployment

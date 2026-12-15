@@ -99,7 +99,7 @@ def register_security_controls(app):
         response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault(
             "Content-Security-Policy",
-            "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+            "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
         )
         if "previous_auth_token" not in g:
             return response

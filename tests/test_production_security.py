@@ -143,6 +143,10 @@ class ProductionSecurityTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(response.status_code, 302)
 
+    async def test_forms_submit_only_to_same_origin(self):
+        response = await self.app.test_client().get("/login")
+        self.assertIn("form-action 'self'", response.headers["Content-Security-Policy"])
+
     async def test_api_requires_csrf(self):
         client = self.app.test_client()
         await self.login(client)
@@ -311,7 +315,7 @@ class ProductionSecurityTests(unittest.IsolatedAsyncioTestCase):
         token = await self.csrf(client)
         response = await client.post(
             f"/api/user/{self.user_id}",
-            json={"item": {"password": "short"}},
+            json={"item": {"password": "x" * 14}},
             headers={"X-CSRFToken": token},
         )
         self.assertEqual(response.status_code, 400)

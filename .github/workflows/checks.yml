@@ -8,6 +8,8 @@ on:
   # The release gate in publish.yml runs these checks before publishing.
   workflow_call:
   workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
 
 env:
   SECRET_KEY: test-secret-key-for-ci

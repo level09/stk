@@ -3,6 +3,8 @@ name: Checks
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
 
 env:
   SECRET_KEY: ci-only-secret-key-not-for-production
@@ -24,6 +26,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v9.0.0
+      - name: Audit locked dependencies
+        run: uv audit --frozen --preview-features audit-command
       - name: Install dependencies
         run: uv sync
       - name: Install Chromium
