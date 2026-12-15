@@ -1,10 +1,14 @@
 ---
 import Default from '@astrojs/starlight/components/PageTitle.astro';
+import changelog from '../../../CHANGELOG.md?raw';
 
 // Every page also exists as raw Markdown at /<page>.md for agents and copy-paste.
 const { id } = Astro.locals.starlightRoute.entry;
 const markdown = `/${id}.md`;
 const prompt = `Read ${new URL(markdown, Astro.site)} and help me with stk.`;
+// The current Markdown paths start at v17.0.0. v17.7.0 has no Git tag.
+const releases = Array.from(changelog.matchAll(/^## (v\d+\.\d+\.\d+) /gm), ([, tag]) => tag)
+	.filter(tag => Number(tag.slice(1).split('.')[0]) >= 17 && tag !== 'v17.7.0');
 ---
 
 <Default />
@@ -14,9 +18,30 @@ const prompt = `Read ${new URL(markdown, Astro.site)} and help me with stk.`;
 			<button type="button" data-markdown={markdown}>Copy as Markdown</button>
 			<a href={markdown}>View Markdown</a>
 			<a href={`https://claude.ai/new?q=${encodeURIComponent(prompt)}`}>Open in Claude</a>
+			<details data-pagefind-ignore>
+				<summary>Release versions</summary>
+				<p>For stk 17.21 or later, run <code>uv run stk docs {id}</code> in your app directory.</p>
+				<p>Choose a version to read this page on GitHub.</p>
+				<div class="releases">
+					{releases.map(tag => (
+						<a href={`https://github.com/level09/stk/blob/${tag}/docs/src/content/docs${markdown}`}>{tag}</a>
+					))}
+				</div>
+			</details>
 		</div>
 	)
 }
+
+<style>
+	summary { cursor: pointer; color: var(--sl-color-gray-3); }
+	details { width: 100%; }
+	.releases {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+		gap: 0.5rem;
+	}
+	.releases a { text-decoration: underline; text-underline-offset: 0.2em; }
+</style>
 
 <script>
 	document.querySelectorAll<HTMLButtonElement>('[data-markdown]').forEach((button) => {

@@ -217,3 +217,88 @@ uv run stk new invoice         # scaffold to a clickable URL
 uv run stk verify --watch      # instant feedback while editing
 uv run stk smoke               # real browser before shipping
 ```
+
+## Build a repair log
+
+Start with `myapp` from [Quick Start](/getting-started/). The building manager needs a shared repair log. Every admin can search it. Only the admin who logs a repair should get a receipt.
+
+### Search by description
+
+Run `uv run stk new repair` in the project directory, then start or restart the server with `uv run stk run`. Sign in as an admin and open **Repairs** at `/repairs/`.
+
+Select **Add Repair**. Enter `Lift door` as the name and `Sticks on floor 3` as the description. Save it, then add a second repair named `Hall light`.
+
+Search for `lift`. Only **Lift door** should remain. Search for `floor` and the table should be empty. The generated list searches names only.
+
+Open the repair extension's `views.py`. In `api_repairs_list`, replace the entire `if search:` block with this one.
+
+```python
+    if search:
+        pattern = f"%{search}%"
+        match = Repair.name.ilike(pattern) | Repair.description.ilike(pattern)
+        query = query.where(match)
+        count_query = count_query.where(match)
+```
+
+Search for `floor` again. You should see **Lift door** and a total of one. Applying the same filter to both queries keeps the pagination count correct.
+
+### Send a private receipt
+
+New apps include [notifications](/background-work/#notifications). Add `from stk.notification import notify` above the import of `Activity` in the same file. In `api_repair_create`, insert this call after `Activity.register` and before `await g.db_session.commit()`.
+
+```python
+        await notify(
+            current_user.id,
+            "Repair logged",
+            body=item.name,
+            link="/repairs/",
+            session=g.db_session,
+        )
+```
+
+Create another repair. Open the bell and select **Repair logged** to return to the list. The request session keeps the repair and its receipt in one transaction. If the save rolls back, nobody gets a receipt.
+
+### Test both admins
+
+Save this as `test_repairs.py` in the app's `tests` directory. The test signs in two admins on a temporary database. Both can find the repair, but only the creator gets a receipt.
+
+```python
+import unittest
+
+import stk.extensions as ext
+from stk.testing import migrated_app, signed_in_client
+from stk.user.models import Role, User
+
+from myapp.app import extensions
+from myapp.settings import Config
+
+
+class RepairTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.app = self.enterContext(migrated_app("myapp.app", Config, extensions))
+
+    async def test_shared_search_and_private_receipt(self):
+        async with ext.async_session_factory() as db:
+            admin = Role(name="admin")
+            for email in ("lee@example.com", "sam@example.com"):
+                db.add(User(email=email, active=True, password="unused", roles=[admin]))
+            await db.commit()
+
+        lee = await signed_in_client(self.app, "lee@example.com")
+        sam = await signed_in_client(self.app, "sam@example.com")
+        repair = {"name": "Lift door", "description": "Sticks on floor 3"}
+        response = await lee.post("/api/repair/", json={"item": repair})
+        self.assertEqual(response.status_code, 200)
+
+        for client in (lee, sam):
+            page = await (await client.get("/api/repairs?search=floor")).get_json()
+            self.assertEqual(page["total"], 1)
+            self.assertEqual(page["items"][0]["name"], "Lift door")
+
+        inbox = await (await lee.get("/api/notifications")).get_json()
+        self.assertEqual(inbox["items"][0]["body"], "Lift door")
+        other = await (await sam.get("/api/notifications")).get_json()
+        self.assertEqual(other["total"], 0)
+```
+
+Run `uv run stk test tests.test_repairs` and expect one passing test. Then run `uv run stk verify` and `uv run stk smoke` to check the app and render the page in Chromium.

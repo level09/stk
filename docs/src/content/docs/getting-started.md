@@ -40,7 +40,18 @@ uv run stk doctor       # env file, app, secrets, database, migrations, admin, p
 
 `stk smoke` needs a browser for Playwright. If doctor flags it, run `uv run playwright install chromium`.
 
-Then read [The Build Loop](/build-loop) for the scaffold, watch, and verify cycle, and [Architecture](/architecture) for how the app composes stk.
+Try the [repair log walkthrough](/build-loop/#build-a-repair-log) to build a searchable page, send a private receipt and test both features. See [Architecture](/architecture) for how the app fits together.
+
+## Match the docs to your app
+
+Run `uv run stk --version` in your app directory. On any guide, open **Release versions** and choose the matching tag to read that page on GitHub. The website tracks the current source, so it can include changes since your release.
+
+From stk 17.21, the installed package includes the guides. Read them offline from a synced app environment.
+
+```bash
+uv run stk docs
+uv run stk docs authentication
+```
 
 ## Docker Setup
 
