@@ -92,6 +92,23 @@ class SmokePageErrorTests(unittest.TestCase):
             "uncaught error: TypeError: x is null", report["pages"][0]["problems"]
         )
 
+    def test_bearer_refusal_passes_and_other_401s_fail(self):
+        refused = {
+            "path": "/bot/updates",
+            "status": 401,
+            "console": [{"type": "error", "text": "Failed to load resource: 401"}],
+            "failed_requests": [],
+            "render": {"cloaked": 0, "chars": 0},
+        }
+        pages = [
+            refused | {"name": "token", "challenge": 'Bearer realm="api"'},
+            refused | {"name": "session", "challenge": ""},
+        ]
+        report = build_smoke_report(pages, dashboard_screenshot=None)
+        token, session = report["pages"]
+        self.assertEqual(token["status"], "passed")
+        self.assertIn("HTTP 401", session["problems"])
+
 
 if __name__ == "__main__":
     unittest.main()

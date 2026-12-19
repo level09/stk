@@ -100,7 +100,9 @@ GET page that takes no URL arguments. It fails on any of: an HTTP status of 400 
 above, a page that never rendered (Vue did not mount, so `v-cloak` still hides it, or
 nothing visible was drawn), a console or uncaught error, a failed request, or button,
 chip, and alert text below 3:1 contrast with its background. A page smoke could not
-measure fails too: an unmeasured page proves nothing. That last one catches the class of bug no
+measure fails too: an unmeasured page proves nothing. A 401 with a
+`WWW-Authenticate: Bearer` challenge passes: a token API rightly refuses a browser
+that holds no token. That contrast check catches the class of bug no
 console error ever reports. Each page leaves a full-page screenshot in `.stk/smoke/`,
 named after it (`dashboard.png`, `/monitor/runs` as `monitor-runs.png`), and each run
 clears the last run's. The signed-in pages then run again in the dark theme, with the

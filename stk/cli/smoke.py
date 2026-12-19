@@ -150,14 +150,21 @@ def build_smoke_report(pages, dashboard_screenshot, copy_allow=()):
     for page in pages:
         problems = []
         status_code = page.get("status")
-        if status_code is None:
+        # A token API refusing a browser that holds no token is the right answer;
+        # the browser logs the 401 as a console error.
+        token_api = status_code == 401 and page.get("challenge", "").lower().startswith(
+            "bearer"
+        )
+        if token_api:
+            pass
+        elif status_code is None:
             problems.append("no document response")
         elif status_code >= 400:
             problems.append(f"HTTP {status_code}")
         else:
             problems.extend(_render_problems(page.get("render")))
 
-        for entry in page.get("console", []):
+        for entry in [] if token_api else page.get("console", []):
             if entry["type"] == "error":
                 problems.append(f"console error: {entry['text']}")
             elif entry["type"] == "pageerror":
@@ -387,6 +394,7 @@ async def _visit_smoke_page(context, base_url, name, path):
         "name": name,
         "path": path,
         "status": response.status if response else None,
+        "challenge": response.headers.get("www-authenticate", "") if response else "",
         "render": render,
         "console": console_entries,
         "failed_requests": failed_requests,
