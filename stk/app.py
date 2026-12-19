@@ -55,7 +55,12 @@ class Stk(Quart):
             import_name, static_folder=str(CORE_STATIC), template_folder=None
         )
         self.config.from_object(config)
-        for key in ("SECRET_KEY", "SECURITY_PASSWORD_SALT"):
+        required = ["SECRET_KEY", "SECURITY_PASSWORD_SALT"]
+        # An app's own secrets: a feature that fails open without its key would
+        # otherwise ship switched off.
+        if self.config.get("STK_ENV") == "production":
+            required += self.config.get("STK_REQUIRED_IN_PRODUCTION", ())
+        for key in required:
             if not self.config.get(key):
                 raise ValueError(f"{key} is required: set it in .env")
         if not self.config.get("SQLALCHEMY_DATABASE_URI"):

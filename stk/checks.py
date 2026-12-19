@@ -128,6 +128,21 @@ def check_security_config(app):
     assert app.config["SECURITY_PASSWORD_LENGTH_MIN"] >= 8
 
 
+@check(".env-sample lists every key required in production")
+def check_required_keys_in_env_sample(app):
+    # A deploy writes .env from .env-sample; a key missing there stops startup.
+    import re
+    from pathlib import Path
+
+    required = app.config.get("STK_REQUIRED_IN_PRODUCTION", ())
+    if not required:
+        return
+    sample = Path(app.root_path).parent / ".env-sample"
+    text = sample.read_text() if sample.is_file() else ""
+    missing = [key for key in required if not re.search(rf"^#?\s*{key}=", text, re.M)]
+    assert not missing, f"{sample} does not list: {', '.join(missing)}"
+
+
 @check("Async session factory initialized")
 def check_session_factory(app):
     import stk.extensions as ext

@@ -96,6 +96,8 @@ class Config:
     )
     # Test-only browser session handoff for agent-driven development.
     STK_ENV = os.environ.get("STK_ENV", "production")
+    # App config keys that must be set when STK_ENV is production, checked at startup.
+    STK_REQUIRED_IN_PRODUCTION = ()
     STK_ENABLE_AGENT_LOGIN = (
         os.environ.get("STK_ENABLE_AGENT_LOGIN", "False").lower() == "true"
         or os.environ.get("STK_ENABLE_AGENT_LOGIN") == "1"
