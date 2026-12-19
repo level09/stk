@@ -1,5 +1,13 @@
 # Changelog
 
+## v17.24.0 (2026-12-19)
+
+No migration required.
+
+- An app lists its own production secrets in `STK_REQUIRED_IN_PRODUCTION` on its `Config`. With `STK_ENV=production` the app refuses to start while one is unset, as it does for `SECRET_KEY`, and `stk verify` fails until `.env-sample` lists each. An integration that skips its work without its key shipped switched off with no error.
+- `stk smoke` passes a page that answers 401 with a `WWW-Authenticate: Bearer` challenge. A token API outside `/api/` needed an `STK_SMOKE_SKIP` entry, and then nothing visited it.
+- Deployment covers a CDN in front of Nginx or Caddy. Without trusting the CDN's ranges and its client IP header, the app saw only CDN addresses and the auth rate limiter throttled every user behind each one together.
+
 ## v17.23.0 (2026-12-15)
 
 No migration required. Existing passwords continue to work. Before upgrading, check any forms that submit to another origin. The default Content Security Policy now restricts form submissions to the same origin. Apps that need external submissions must set their own policy with the required destinations.
