@@ -26,6 +26,8 @@ SECURITY_WAN_EXPECTED_ORIGIN=https://app.example.com
 
 `STK_PUBLIC_URL` restricts accepted request hosts and fixes OAuth callback URLs. The WebAuthn values must match the public host and origin or passkeys fail. Keep `SECURITY_REGISTERABLE=False` unless the app needs public sign-up.
 
+An app's own secrets, such as an API key a feature quietly skips without, go in `STK_REQUIRED_IN_PRODUCTION` on its `Config`, as `("BOT_CHECK_SECRET",)`. With `STK_ENV=production` the app refuses to start while one is unset, and `stk verify` fails until `.env-sample` lists each.
+
 `SECRET_KEY` also derives the default key for encrypted TOTP seeds, so keep it stable, or move to `SECURITY_TOTP_ENCRYPTION_KEYS` as described in [Authentication](/authentication). Back up the MFA keys separately from the database.
 
 Run `uv run stk doctor` with the production settings before deployment. It fails on debug mode, insecure session cookies, an invalid or missing HTTPS origin, or mismatched passkey settings when WebAuthn is enabled. It warns about active admins without TOTP. These checks do not block app startup.
@@ -179,12 +181,40 @@ location / {
 
 `$connection_upgrade` needs the `map` block from the app's `nginx/stk.conf`. Use Certbot or your own certificates for TLS.
 
+### Behind a CDN
+
+With a CDN such as Cloudflare in front of the proxy, every request reaches the proxy from a CDN address. Unless the proxy takes the client IP from the CDN's header, the app sees a handful of CDN IPs, and the auth rate limiter throttles all users behind each one together. Trust only the CDN's published ranges (Cloudflare lists them at https://www.cloudflare.com/ips/), so a client connecting directly cannot set its own IP.
+
+With Nginx, the real IP module replaces `$remote_addr`, so the `X-Forwarded-For $remote_addr` line above passes the client's address on. `nginx -V` must list `--with-http_realip_module`:
+
+```nginx
+set_real_ip_from 173.245.48.0/20;   # one line per CDN range
+real_ip_header CF-Connecting-IP;
+```
+
+With Caddy, trust the ranges globally and send the parsed client IP upstream. Caddy otherwise appends the CDN's address to `X-Forwarded-For`, and uvicorn takes the rightmost address it does not trust:
+
+```caddy
+{
+	servers {
+		trusted_proxies static 173.245.48.0/20   # every CDN range
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+app.example.com {
+	reverse_proxy 127.0.0.1:5000 {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+```
+
 ## Troubleshooting
 
 Requests rejected or OAuth redirecting to the wrong host: `STK_PUBLIC_URL` must match the URL users visit.
 
 Database connection errors: check credentials in `.env` and that the URI uses `postgresql+asyncpg://`.
 
-App not starting: `sudo journalctl -u <service>`. Missing `SECRET_KEY` or `SECURITY_PASSWORD_SALT` stops startup.
+App not starting: `sudo journalctl -u <service>`. Missing `SECRET_KEY`, `SECURITY_PASSWORD_SALT`, or in production a key in `STK_REQUIRED_IN_PRODUCTION` stops startup.
 
 WebSockets not connecting: the proxy needs HTTP/1.1 with the `Upgrade` and `Connection` headers, and the browser origin must match the app's.
