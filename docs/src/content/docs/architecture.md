@@ -56,6 +56,35 @@ Path override is for templates and static files only. Python code is never overr
 
 Core models (User, Role, WebAuthn, OAuth, sessions, activity, security state) are fixed. Apps attach their own tables by foreign key to `user.id` or a profile table.
 
+## App commands
+
+An extension adds a command to `stk` with `app.cli.add_command` in its `init_app`. Commands are plain Click and synchronous; `run_async` from `stk.cli.base` loads the app, runs a coroutine, and disposes the engine. Inside it, open a session with `ext.async_session_factory()`, since there is no request and no `g.db_session`. `cli_app()` from the same module returns the app, for `app.config`.
+
+```python
+import click
+from sqlalchemy import func, select
+
+import stk.extensions as ext
+from stk.cli.base import run_async
+
+
+@click.command("count-notes")
+def count_notes():
+    """Print how many notes exist."""
+
+    async def _run():
+        async with ext.async_session_factory() as session:
+            return await session.scalar(select(func.count()).select_from(Note))
+
+    click.echo(run_async(_run()))
+
+
+def init_app(app):
+    app.cli.add_command(count_notes)
+```
+
+The command then runs under `stk` by its name, and `uv run stk --help` lists it.
+
 ## Inside stk
 
 ```
