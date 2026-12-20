@@ -66,6 +66,11 @@ Open: http://localhost:5000/invoices/  (start it with: stk run)
 Pass `--no-migrate` if you would rather write the migration yourself, and `--port` if
 your dev server is not on 5000.
 
+To reshape the new model, edit it and add a second revision with
+`uv run stk db revision -m "..."`. To replace the scaffold's revision instead, run
+`uv run stk db downgrade -1` before you delete its file: a deleted file that is still
+applied leaves the database stamped at a revision nothing defines.
+
 ## 3. Keep the gate running while you edit
 
 ```bash

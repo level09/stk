@@ -125,7 +125,8 @@ def _check_migrations(app):
             "migrations",
             FAIL,
             f"database is stamped at {', '.join(unknown)}, which no migration defines",
-            "uv run stk db stamp heads (after checking the schema matches)",
+            "uv run stk db stamp heads (only if the schema matches; after deleting an"
+            " applied revision file, restore it and downgrade past it first)",
         )
     if missing := sorted(heads - _applied(script, current)):
         return _finding(
