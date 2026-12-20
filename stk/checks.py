@@ -273,8 +273,9 @@ def check_vue_delimiters(app):
 @check("Frontend follows the rules that fail silently")
 def check_frontend_rules(app):
     # Each of these renders without an error and does nothing: Vuetify 4 has no MD2
-    # type classes, stk ships Tabler icons only, pages use the Options API, and Vue
-    # strips <script> tags inside #app. A green smoke run cannot see any of them.
+    # type classes, stk ships Tabler icons only, pages use the Options API, the
+    # layout's own components are registered per page, and Vue strips <script> tags
+    # inside #app. A green smoke run cannot see any of them.
     import os
     import re
 
@@ -293,6 +294,14 @@ def check_frontend_rules(app):
             yield line(icon.start()), f"MDI icon {icon.group(0)}: use Tabler ti ti-*"
         for call in setup.finditer(text):
             yield line(call.start()), "Composition API setup(): use the Options API"
+        if (
+            "registerStkComponents" not in text
+            and (mixin := text.find("layoutMixin")) > -1
+        ):
+            yield (
+                line(mixin),
+                "layoutMixin without registerStkComponents(app): no menu, theme or bell",
+            )
         blocks = []
         for tag in tags.finditer(text):
             if tag.group(0).lower().startswith("<script"):

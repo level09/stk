@@ -48,6 +48,7 @@ The layout shell (app bar, navigation drawer, `v-main`) lives in `layout.html`. 
 - **User text rendered by Jinja inside `#app` runs as code.** Vue compiles the rendered page, and Jinja's escaping leaves `${ }` intact, so a user named `${...}` executes script. Pass user text as data and show it with `${ }`, or put `v-pre` on the element that renders it.
 - **Server data goes in `{% block js %}`.** Vue strips `<script>` tags inside the `#app` mount element, so the same JSON tag in `{% block content %}` reads back as null and the page crashes. A 200 response does not catch this; `stk smoke` does.
 - **Template expressions cannot see page globals.** A `const labels = {...}` in the page script is undefined inside `${...}` and directives. Expose shared helpers with `app.config.globalProperties.labels = labels` before mount. The production Vue build fails such lookups silently (the cell renders nothing, columns shift), so look at the rendered table.
+- **Every page calls `registerStkComponents(app)` before mount.** Without it the layout renders with no menu items, theme switch or bell, and nothing is logged. `stk verify` fails on a template that uses `layoutMixin` without it.
 - **Vuetify 4 type classes are MD3.** The old MD2 classes apply no styling and log nothing:
 
   | Do not use (v3) | Use (v4) |

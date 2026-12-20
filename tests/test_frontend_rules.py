@@ -18,7 +18,7 @@ BROKEN = """{% extends 'layout.html' %}
 <script type="application/json" id="data">{}</script>
 {% endblock %}
 {% block js %}
-<script>createApp({ setup() { return {}; } })</script>
+<script>createApp({ mixins: [layoutMixin], setup() { return {}; } })</script>
 {% endblock %}
 """
 
@@ -29,7 +29,10 @@ FINE = """{% extends 'layout.html' %}
 {% endblock %}
 {% block js %}
 <script type="application/json" id="data">{}</script>
-<script>createApp({ data() { return {}; } })</script>
+<script>
+const app = createApp({ mixins: [layoutMixin], data() { return {}; } });
+registerStkComponents(app);
+</script>
 {% endblock %}
 """
 
@@ -56,6 +59,7 @@ class FrontendRulesTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("page.html:4: MDI icon mdi-home", detail)
         self.assertIn("page.html:5: <script> in {% block content %}", detail)
         self.assertIn("page.html:8: Composition API setup()", detail)
+        self.assertIn("page.html:8: layoutMixin without registerStkComponents", detail)
 
     async def test_the_right_way_passes(self):
         passed, _ = await self.run_check(FINE)
