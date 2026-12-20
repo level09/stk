@@ -1,5 +1,14 @@
 # Changelog
 
+## v17.26.0 (2026-12-21)
+
+No migration required. A server set up with an earlier `deploy.sh` has no worker: add `/etc/systemd/system/<domain>-worker.service` as the deployment docs show, run `systemctl enable --now <domain>-worker.service`, and add its start, stop, restart and status commands to `/etc/sudoers.d/<app-user>`. An app made by an earlier `stk init` adds the `worker` service to its own `docker-compose.yml`.
+
+- `deploy.sh` installs and starts `<domain>-worker.service`, which runs `stk worker` with the web service's user, directory and `.env`, and the app user's sudoers entry covers it. Only the web service was installed, so every job queued with `enqueue`, `enqueue_at` or `job_at` stayed in `stk_job` while the site looked healthy.
+- The `docker-compose.yml` that `stk init` writes runs a `worker` service with the app's environment, started once the app is healthy.
+- `stk doctor` warns when queued jobs are more than five minutes past due, the sign that no worker is running them.
+- The deployment docs and the `stk-deploy` skill restart both services on update, and the manual setup shows the worker unit.
+
 ## v17.25.0 (2026-12-20)
 
 No migration required. A page that uses `layoutMixin` without calling `registerStkComponents(app)` now fails `stk verify`: add the call before mount.
