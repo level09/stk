@@ -9,6 +9,7 @@ Usage:
     async def send_report(session, user_id): ...
 
     await enqueue("send_report", user_id=123)  # `stk worker` runs it
+    await enqueue_at(timedelta(days=1), "send_report", user_id=123)  # tomorrow
 """
 
 import asyncio
@@ -108,10 +109,24 @@ def job(fn):
 
 async def enqueue(name, **payload):
     """Store a job for `stk worker` and return its id. The payload must be JSON."""
+    return await enqueue_at(datetime.now(), name, **payload)
+
+
+async def enqueue_at(when, name, /, **payload):
+    """Store a job that runs no earlier than `when`, and return its id.
+
+    `when` is a datetime, or a timedelta from now. Both arguments are
+    positional-only, so no payload key can collide with them.
+    """
     if name not in JOBS:
         raise ValueError(f"no job named {name!r}: register it with @job")
+    if isinstance(when, timedelta):
+        when = datetime.now() + when
+    elif when.tzinfo is not None:
+        # run_after is naive local time, like every datetime stk stores.
+        when = when.astimezone().replace(tzinfo=None)
     async with ext.async_session_factory() as session:
-        row = Job(name=name, payload=payload)
+        row = Job(name=name, payload=payload, run_after=when)
         session.add(row)
         await session.commit()
         return row.id

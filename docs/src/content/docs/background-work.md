@@ -49,6 +49,35 @@ async def send_report(session, user_id):
 await enqueue("send_report", user_id=user.id)
 ```
 
+To run a job later, `enqueue_at` takes the time first: a `datetime`, or a `timedelta` from now. A timezone-aware datetime is converted to server local time; a naive one is read as server local time. The worker polls every two seconds, so a job starts within a few seconds of its time:
+
+```python
+from stk.tasks import enqueue_at
+
+await enqueue_at(timedelta(minutes=10), "send_report", user_id=user.id)
+await enqueue_at(reminder.due_at, "send_report", user_id=user.id)
+```
+
+A job that repeats adds its next run to its own session. The next run then commits together with this one, so a failed attempt that is retried never queues it twice:
+
+```python
+from stk.tasks.models import Job
+
+
+@job
+async def weekly_digest(session, user_id):
+    ...
+    session.add(
+        Job(
+            name="weekly_digest",
+            payload={"user_id": user_id},
+            run_after=datetime.now() + timedelta(weeks=1),
+        )
+    )
+```
+
+The chain ends when a run fails its last attempt, and `/jobs` shows it as `failed`. For work on a fixed clock that must never stop, run a command from cron or a systemd timer.
+
 The job is named after its function, so renaming the function strands rows already queued under the old name. The payload is stored as JSON: pass ids, not model instances. `enqueue` commits in its own session, so a request that rolls back afterwards still leaves the job queued.
 
 The worker runs one job at a time and commits the job's writes together with marking it `done`. A job that raises is rolled back, its traceback is stored, and it is retried after 30 seconds, then 60, until its third attempt fails and it stays `failed`. Write jobs to be safe to run twice: a worker that dies mid-job leaves it `running`, and any worker requeues it once its claim runs out, which is the claiming worker's `--timeout` (3600 seconds) plus a minute. Workers check for such jobs at least once a minute. A worker whose claim ran out discards its job's writes when it finishes, so two runs never both commit. Jobs run inside the app context, so `current_app` works. A job still running at `--timeout` is cancelled and counts as a failed attempt. Stopping the worker with SIGTERM or Ctrl-C hands the current job back without spending an attempt. With `STK_ENV=development`, the worker restarts itself between jobs when a module it loaded from the app or stk changes on disk, so it never runs yesterday's code. An app's own long-running command can do the same: pass `until=` to `work()`, or call `changed_source(root, ...)` from `stk.cli.base`, which returns the first changed file.

@@ -5,7 +5,7 @@ import json
 import os
 import signal
 import unittest
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from quart import g
 from sqlalchemy import select, update
@@ -13,7 +13,7 @@ from sqlalchemy import select, update
 import stk.extensions as ext
 from stk.app import Stk
 from stk.settings import TestingConfig
-from stk.tasks import enqueue, job, recover, run_next, work
+from stk.tasks import enqueue, enqueue_at, job, recover, run_next, work
 from stk.tasks.models import Job
 from stk.user.models import Activity, Base, User
 from stk.user.views import api_jobs
@@ -42,6 +42,24 @@ async def jobs_test_stolen(session, user_id):
         .where(Job.status == "running")
         .values(locked_until=datetime.now() + timedelta(days=1))
     )
+
+
+@job
+async def jobs_test_named(session, when, name):
+    pass
+
+
+@job
+async def jobs_test_repeat(session, fail):
+    session.add(
+        Job(
+            name="jobs_test_repeat",
+            payload={"fail": False},
+            run_after=datetime.now() + timedelta(days=1),
+        )
+    )
+    if fail:
+        raise RuntimeError("boom")
 
 
 @job
@@ -100,21 +118,45 @@ class JobTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("sent", await self.activities())
 
     async def test_claims_in_run_after_order_and_skips_future_jobs(self):
-        later = await enqueue("jobs_test_record", user_id=self.user_id, action="b")
+        later = await enqueue_at(
+            timedelta(hours=1), "jobs_test_record", user_id=self.user_id, action="b"
+        )
         first = await enqueue("jobs_test_record", user_id=self.user_id, action="a")
-        async with ext.async_session_factory() as db:
-            await db.execute(
-                update(Job)
-                .where(Job.id == later)
-                .values(run_after=datetime.now() + timedelta(hours=1))
-            )
-            await db.commit()
 
         self.assertTrue(await run_next())
         self.assertFalse(await run_next())
         self.assertEqual(calls, ["a"])
         self.assertEqual((await self.get(first)).status, "done")
         self.assertEqual((await self.get(later)).status, "queued")
+
+    async def test_enqueue_at_takes_a_time_and_leaves_payload_names_free(self):
+        at = datetime.now().replace(microsecond=0) + timedelta(days=2)
+        naive = await enqueue_at(at, "jobs_test_named", when="w", name="n")
+        aware = await enqueue_at(
+            at.astimezone(UTC), "jobs_test_named", when="w", name="n"
+        )
+
+        self.assertEqual((await self.get(naive)).run_after, at)
+        self.assertEqual((await self.get(aware)).run_after, at)
+        self.assertEqual((await self.get(naive)).payload, {"when": "w", "name": "n"})
+        self.assertFalse(await run_next())
+        with self.assertRaises(ValueError):
+            await enqueue_at(at, "jobs_test_missing")
+
+    async def test_a_job_queues_its_next_run_only_when_it_commits(self):
+        await enqueue("jobs_test_repeat", fail=True)
+        with self.assertLogs("stk.tasks", "ERROR"):
+            self.assertTrue(await run_next())
+        async with ext.async_session_factory() as db:
+            self.assertEqual(len(list(await db.scalars(select(Job)))), 1)
+
+        await enqueue("jobs_test_repeat", fail=False)
+        self.assertTrue(await run_next())
+        async with ext.async_session_factory() as db:
+            rows = list(await db.scalars(select(Job).where(Job.status == "queued")))
+        self.assertEqual(
+            len(rows), 2, "the retry, and the next run of the one that ran"
+        )
 
     async def test_failure_rolls_back_retries_with_backoff_then_fails(self):
         job_id = await enqueue("jobs_test_explode", user_id=self.user_id)
