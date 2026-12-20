@@ -13,7 +13,7 @@ from sqlalchemy import select, update
 import stk.extensions as ext
 from stk.app import Stk
 from stk.settings import TestingConfig
-from stk.tasks import enqueue, enqueue_at, job, recover, run_next, work
+from stk.tasks import enqueue, enqueue_at, job, job_at, recover, run_next, work
 from stk.tasks.models import Job
 from stk.user.models import Activity, Base, User
 from stk.user.views import api_jobs
@@ -51,13 +51,7 @@ async def jobs_test_named(session, when, name):
 
 @job
 async def jobs_test_repeat(session, fail):
-    session.add(
-        Job(
-            name="jobs_test_repeat",
-            payload={"fail": False},
-            run_after=datetime.now() + timedelta(days=1),
-        )
-    )
+    session.add(job_at(timedelta(days=1), "jobs_test_repeat", fail=False))
     if fail:
         raise RuntimeError("boom")
 

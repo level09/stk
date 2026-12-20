@@ -58,22 +58,16 @@ await enqueue_at(timedelta(minutes=10), "send_report", user_id=user.id)
 await enqueue_at(reminder.due_at, "send_report", user_id=user.id)
 ```
 
-A job that repeats adds its next run to its own session. The next run then commits together with this one, so a failed attempt that is retried never queues it twice:
+A job that repeats adds its next run to its own session with `job_at`, which takes the same arguments and returns the unsaved row. The next run then commits together with this one, so a failed attempt that is retried never queues it twice:
 
 ```python
-from stk.tasks.models import Job
+from stk.tasks import job, job_at
 
 
 @job
 async def weekly_digest(session, user_id):
     ...
-    session.add(
-        Job(
-            name="weekly_digest",
-            payload={"user_id": user_id},
-            run_after=datetime.now() + timedelta(weeks=1),
-        )
-    )
+    session.add(job_at(timedelta(weeks=1), "weekly_digest", user_id=user_id))
 ```
 
 The chain ends when a run fails its last attempt, and `/jobs` shows it as `failed`. For work on a fixed clock that must never stop, run a command from cron or a systemd timer.

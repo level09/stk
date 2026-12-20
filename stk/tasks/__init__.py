@@ -112,8 +112,8 @@ async def enqueue(name, **payload):
     return await enqueue_at(datetime.now(), name, **payload)
 
 
-async def enqueue_at(when, name, /, **payload):
-    """Store a job that runs no earlier than `when`, and return its id.
+def job_at(when, name, /, **payload):
+    """An unsaved job that runs no earlier than `when`, for a session of your own.
 
     `when` is a datetime, or a timedelta from now. Both arguments are
     positional-only, so no payload key can collide with them.
@@ -125,8 +125,13 @@ async def enqueue_at(when, name, /, **payload):
     elif when.tzinfo is not None:
         # run_after is naive local time, like every datetime stk stores.
         when = when.astimezone().replace(tzinfo=None)
+    return Job(name=name, payload=payload, run_after=when)
+
+
+async def enqueue_at(when, name, /, **payload):
+    """Store a job that runs no earlier than `when` (see `job_at`); return its id."""
     async with ext.async_session_factory() as session:
-        row = Job(name=name, payload=payload, run_after=when)
+        row = job_at(when, name, **payload)
         session.add(row)
         await session.commit()
         return row.id
