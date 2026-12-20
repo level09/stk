@@ -93,6 +93,30 @@ class JobTests(unittest.IsolatedAsyncioTestCase):
             )
             await db.commit()
 
+    async def test_doctor_counts_only_queued_jobs_long_past_due(self):
+        from stk.cli.doctor import overdue_jobs
+
+        late = datetime.now() - timedelta(minutes=10)
+        async with ext.async_session_factory() as db:
+            db.add_all(
+                [
+                    job_at(late, "jobs_test_record", user_id=1, action="a"),
+                    job_at(late, "jobs_test_record", user_id=1, action="b"),
+                    job_at(
+                        timedelta(minutes=-1), "jobs_test_record", user_id=1, action="c"
+                    ),
+                    Job(
+                        name="jobs_test_record",
+                        payload={},
+                        status="failed",
+                        run_after=late,
+                    ),
+                ]
+            )
+            await db.commit()
+            count, oldest = await overdue_jobs(db)
+        self.assertEqual((count, oldest), (2, late))
+
     async def test_enqueue_rejects_unregistered_name(self):
         with self.assertRaises(ValueError):
             await enqueue("jobs_test_missing")

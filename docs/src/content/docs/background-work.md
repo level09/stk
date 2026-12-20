@@ -34,7 +34,7 @@ Tasks live only as long as the process. Work that must survive a restart is a du
 
 ## Durable jobs
 
-A durable job is a row in the `stk_job` table, so it survives restarts and deploys. Register an async function with `@job`; it receives a DB session and the payload as keyword arguments. Enqueue it by name from anywhere, and run `uv run stk worker` beside the web server to drain the table:
+A durable job is a row in the `stk_job` table, so it survives restarts and deploys. Register an async function with `@job`; it receives a DB session and the payload as keyword arguments. Enqueue it by name from anywhere, and run `uv run stk worker` beside the web server to drain the table. Without a worker, jobs wait in the table and nothing errors; `stk doctor` warns once a queued job is five minutes past due. The deploy script and the Compose file each run one:
 
 ```python
 from stk.tasks import enqueue, job

@@ -45,7 +45,7 @@ services:
     command: ["sh", "-c", "python -m stk db upgrade && exec uvicorn __app__.app:app --host 0.0.0.0 --port 5000 --ws-max-size 65536 --ws-max-queue 16 --proxy-headers --forwarded-allow-ips='*'"]
     env_file:
       - .env
-    environment:
+    environment: &app-environment
       - QUART_DEBUG=0
       - STK_ENV=production
       - SESSION_COOKIE_SECURE=True
@@ -59,6 +59,21 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+
+  # Runs durable jobs. Without it, enqueued jobs wait in stk_job forever.
+  worker:
+    container_name: worker
+    build: .
+    restart: always
+    depends_on:
+      website:
+        condition: service_healthy
+    command: ["python", "-m", "stk", "worker"]
+    env_file:
+      - .env
+    environment: *app-environment
+    healthcheck:
+      disable: true
 
   nginx:
     container_name: nginx

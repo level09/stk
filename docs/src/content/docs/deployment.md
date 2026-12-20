@@ -74,7 +74,7 @@ On a fresh Ubuntu 22.04 or 24.04 server:
 wget -qO /tmp/deploy.sh https://raw.githubusercontent.com/level09/stk/master/deploy.sh && sudo DOMAIN=example.com REPO=you/yourapp bash /tmp/deploy.sh
 ```
 
-`deploy.sh` deploys an app made with `stk init` from its GitHub repository. It installs Caddy with automatic TLS, uv-managed Python 3.13, a dedicated app user, UFW, fail2ban, and key-only SSH. It generates a production `.env` with fresh secrets and the public URL and WebAuthn values, applies migrations, creates an admin user, and runs the app named by `[tool.stk] app` under uvicorn, as a systemd service named after the domain. SQLite is the default; `DB=postgres` adds PostgreSQL, Redis, and the `full` extra. Admin credentials are saved to `/home/<user>/.credentials`.
+`deploy.sh` deploys an app made with `stk init` from its GitHub repository. It installs Caddy with automatic TLS, uv-managed Python 3.13, a dedicated app user, UFW, fail2ban, and key-only SSH. It generates a production `.env` with fresh secrets and the public URL and WebAuthn values, applies migrations, creates an admin user, and runs the app named by `[tool.stk] app` under uvicorn, as a systemd service named after the domain. A second service, `<domain>-worker.service`, runs `stk worker` so durable jobs run. SQLite is the default; `DB=postgres` adds PostgreSQL, Redis, and the `full` extra. Admin credentials are saved to `/home/<user>/.credentials`.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
@@ -92,12 +92,12 @@ wget -qO /tmp/deploy.sh https://raw.githubusercontent.com/level09/stk/master/dep
 Commit the app's `uv.lock`: the install syncs from it. Update a deployed app as the app user, in the app directory:
 
 ```bash
-git pull && uv sync --frozen --no-dev && uv run stk db upgrade && sudo systemctl restart <domain>.service
+git pull && uv sync --frozen --no-dev && uv run stk db upgrade && sudo systemctl restart <domain>.service <domain>-worker.service
 ```
 
-Add `--extra full` to the sync on a PostgreSQL install, and run `protect-mfa` as above. The app user's sudoers entry allows managing only its own service.
+Add `--extra full` to the sync on a PostgreSQL install, and run `protect-mfa` as above. The app user's sudoers entry allows managing only its own two services.
 
-Check a deploy with `curl -sI https://<domain>/` (expect 200 or a redirect to login) and `systemctl is-active <domain>.service`, then sign in with the saved credentials, create a record, restart the service, and confirm the record is still there.
+Check a deploy with `curl -sI https://<domain>/` (expect 200 or a redirect to login) and `systemctl is-active <domain>.service <domain>-worker.service`, then sign in with the saved credentials, create a record, restart the service, and confirm the record is still there.
 
 ## Docker Compose
 
@@ -107,7 +107,7 @@ In the app directory, using the `Dockerfile` and `docker-compose.yml` that `stk 
 docker compose up --build
 ```
 
-The stack runs Redis, PostgreSQL 15 with JIT off, the app, and Nginx. The app container runs `stk db upgrade` before starting uvicorn, and Compose sets `STK_ENV=production`, `QUART_DEBUG=0`, `SESSION_COOKIE_SECURE=True`, the database and Redis URLs, and the public URL and WebAuthn values from `STK_HOST`. Compose refuses to start until `.env` provides:
+The stack runs Redis, PostgreSQL 15 with JIT off, the app, a worker for durable jobs, and Nginx. The app container runs `stk db upgrade` before starting uvicorn, the worker starts once the app is healthy, and Compose sets `STK_ENV=production`, `QUART_DEBUG=0`, `SESSION_COOKIE_SECURE=True`, the database and Redis URLs, and the public URL and WebAuthn values from `STK_HOST`. Compose refuses to start until `.env` provides:
 
 ```bash
 DB_ADMIN_PASSWORD=...     # PostgreSQL superuser
@@ -164,6 +164,26 @@ Restart=always
 [Install]
 WantedBy=multi-user.target
 ```
+
+Durable jobs need `stk worker` running beside it, as a second unit with the same `User`, `WorkingDirectory` and `EnvironmentFile`:
+
+```ini
+[Unit]
+Description=stk worker
+After=network.target
+
+[Service]
+User=your_user
+WorkingDirectory=/path/to/yourapp
+EnvironmentFile=/path/to/yourapp/.env
+ExecStart=/path/to/yourapp/.venv/bin/stk worker
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Restart both after each deploy. `stk doctor` warns when queued jobs are more than five minutes past due, which means no worker is running them.
 
 The proxy must pass `Host` and `X-Forwarded-Proto` and upgrade WebSocket connections. Let it pass `/static/` to the app too: the app serves the app's files before stk's and sets their cache headers by version, which a proxy reading one folder from disk cannot. With Nginx:
 

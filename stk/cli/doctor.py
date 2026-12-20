@@ -1,10 +1,12 @@
 """`stk doctor`: the state of this checkout, and the next action for anything wrong.
 
 Answers the questions you would otherwise discover one failed command at a time:
-is the environment configured, is the database migrated, is there an admin, are
-the vendored assets present, is the test-only login accidentally exposed.
+is the environment configured, is the database migrated, is there an admin, is a
+worker running queued jobs, are the vendored assets present, is the test-only
+login accidentally exposed.
 """
 
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -169,6 +171,43 @@ def _check_admin(config):
     if admins:
         return _finding("admin user", OK, f"{admins} admin(s)")
     return _finding("admin user", WARN, "no admin user", "uv run stk install")
+
+
+# A worker polls every two seconds, so a due job this late means none is running.
+OVERDUE_JOB = timedelta(minutes=5)
+
+
+async def overdue_jobs(session):
+    """The count of queued jobs past due by OVERDUE_JOB, and the oldest due time."""
+    from stk.tasks.models import Job
+
+    statement = select(func.count(), func.min(Job.run_after)).where(
+        Job.status == "queued", Job.run_after < datetime.now() - OVERDUE_JOB
+    )
+    return (await session.execute(statement)).one()
+
+
+def _check_jobs():
+    """Queued jobs past due: no `stk worker` is draining the table, and nothing errors."""
+
+    async def _overdue():
+        async with ext.async_session_factory() as session:
+            return await overdue_jobs(session)
+
+    try:
+        count, oldest = run_async(_overdue())
+    except Exception as exc:
+        return _finding("jobs", FAIL, str(exc), "uv run stk db upgrade")
+    if count:
+        return _finding(
+            "jobs",
+            WARN,
+            f"{count} queued job(s) overdue, oldest due {oldest:%Y-%m-%d %H:%M}: "
+            "no worker is running them",
+            "run uv run stk worker beside the web server "
+            "(deploy.sh installs <domain>-worker.service)",
+        )
+    return _finding("jobs", OK, "no overdue jobs")
 
 
 def _check_assets():
@@ -378,6 +417,7 @@ def build_doctor_report():
             _check_database(app.config),
             _check_migrations(app),
             _check_admin(app.config),
+            _check_jobs(),
             _check_agent_login(app.config),
             _check_public_url(app.config),
             _check_production(app.config),

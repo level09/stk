@@ -146,8 +146,14 @@ setup_ssh() {
     chmod 700 "$user_ssh"
     chmod 600 "$user_ssh/authorized_keys" 2>/dev/null || true
 
-    # Sudoers: only allow managing the app service
-    echo "${APP_USER} ALL=(ALL) NOPASSWD: /bin/systemctl start ${DOMAIN}.service, /bin/systemctl stop ${DOMAIN}.service, /bin/systemctl restart ${DOMAIN}.service, /bin/systemctl status ${DOMAIN}.service" > "/etc/sudoers.d/${APP_USER}"
+    # Sudoers: only allow managing the app's web and worker services
+    local cmds="" action unit
+    for unit in "${DOMAIN}.service" "${DOMAIN}-worker.service"; do
+        for action in start stop restart status; do
+            cmds="${cmds:+${cmds}, }/bin/systemctl ${action} ${unit}"
+        done
+    done
+    echo "${APP_USER} ALL=(ALL) NOPASSWD: ${cmds}" > "/etc/sudoers.d/${APP_USER}"
     chmod 440 "/etc/sudoers.d/${APP_USER}"
 
     # Allow app user to read logs without sudo
@@ -246,9 +252,9 @@ EOF
     step_done
 }
 
-# Create systemd service
+# Create systemd services: the web server, and the worker that runs durable jobs
 create_systemd_service() {
-    step "Creating systemd service"
+    step "Creating systemd services"
 
     local after="network.target"
     [ "$DB" = "postgres" ] && after="network.target postgresql.service redis-server.service"
@@ -264,6 +270,25 @@ Group=${APP_USER}
 WorkingDirectory=${APP_DIR}
 EnvironmentFile=${APP_DIR}/.env
 ExecStart=${APP_DIR}/.venv/bin/uvicorn ${APP_MODULE} --host 127.0.0.1 --port ${PYTHON_PORT} --ws-max-size 65536 --ws-max-queue 16 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # Without a worker, enqueued jobs wait in stk_job forever and nothing errors.
+    cat > "/etc/systemd/system/${DOMAIN}-worker.service" << EOF
+[Unit]
+Description=stk worker - ${DOMAIN}
+After=${after} ${DOMAIN}.service
+
+[Service]
+User=${APP_USER}
+Group=${APP_USER}
+WorkingDirectory=${APP_DIR}
+EnvironmentFile=${APP_DIR}/.env
+ExecStart=${APP_DIR}/.venv/bin/stk worker
 Restart=always
 RestartSec=3
 
@@ -357,6 +382,7 @@ setup_firewall() {
 start_services() {
     step "Starting services"
     systemctl enable --now "${DOMAIN}.service" >/dev/null 2>&1
+    systemctl enable --now "${DOMAIN}-worker.service" >/dev/null 2>&1
     systemctl enable --now caddy >/dev/null 2>&1
     systemctl restart caddy >/dev/null 2>&1
     step_done
@@ -376,6 +402,7 @@ success_message() {
     echo -e "${GREEN}${BOLD}🚀 Deployed!${NC} ${url}"
     echo ""
     echo -e "   ${BOLD}SSH:${NC} ssh ${APP_USER}@${DOMAIN}"
+    echo -e "   ${BOLD}Services:${NC} ${DOMAIN}.service, ${DOMAIN}-worker.service"
     echo -e "   ${BOLD}Email:${NC} ${ADMIN_EMAIL}"
     echo -e "   ${BOLD}Password:${NC} (saved to /home/${APP_USER}/.credentials)"
     echo "────────────────────────────────────────"

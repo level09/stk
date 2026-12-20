@@ -7,7 +7,8 @@ argument-hint: "[domain]"
 # Deploy stk App to Production
 
 One-shot production install via `deploy.sh` (framework root). Installs Caddy
-(auto-TLS, security headers, static caching), a systemd service, a non-root app
+(auto-TLS, security headers, static caching), systemd services for the web
+server and the durable-job worker, a non-root app
 user, generated secrets, and hardens the box (SSH key-only, fail2ban, ufw).
 SQLite by default, PostgreSQL+Redis optional.
 
@@ -49,13 +50,15 @@ cd ~/<domain>
 git pull
 uv sync --frozen --no-dev
 uv run --no-sync stk db upgrade   # stk's migrations and the app's, if any are new
-sudo systemctl restart <domain>.service
+sudo systemctl restart <domain>.service <domain>-worker.service
 ```
 
-The app user's sudoers allows managing only its own service.
+The app user's sudoers allows managing only its own two services.
 
 ## Verify
 
 - `curl -I https://<domain>` returns 200/302 with the security headers.
 - Log in as admin, create a throwaway record, restart the service, confirm it
   survives (proves the DB path).
+- `systemctl is-active <domain>-worker.service` is `active`, and
+  `uv run --no-sync stk doctor` shows no overdue jobs.
