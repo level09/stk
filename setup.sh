@@ -9,7 +9,7 @@ NC='\033[0m'
 
 # Find latest Python 3 version
 PYTHON_CMD=""
-for cmd in python3.13 python3.12 python3.11 python3.10 python3.9 python3.8 python3.7 python3; do
+for cmd in python3.14 python3.13 python3.12 python3.11 python3; do
     if command -v $cmd &> /dev/null; then
         PYTHON_CMD=$cmd
         break
@@ -155,9 +155,3 @@ echo -e "   ${GREEN}uv run ruff format .${NC}      # Format code"
 echo -e "   ${GREEN}uv run pre-commit install${NC} # Install pre-commit hooks"
 echo -e ""
 echo -e "3. Or activate manually: ${GREEN}$ACTIVATE_CMD${NC}"
-if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
-    echo -e "${YELLOW}Note: On Windows, uWSGI is automatically excluded${NC}"
-fi
-if [ "$DOCKER_CONFIG" = true ]; then
-    echo -e "4. For Docker: ${GREEN}docker compose up -d${NC}"
-fi 
