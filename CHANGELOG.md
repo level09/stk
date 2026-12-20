@@ -1,5 +1,15 @@
 # Changelog
 
+## v17.25.0 (2026-12-20)
+
+No migration required. A page that uses `layoutMixin` without calling `registerStkComponents(app)` now fails `stk verify`: add the call before mount.
+
+- `enqueue_at(when, name, **payload)` queues a durable job for a later time, given as a `datetime` or a `timedelta` from now. `enqueue` always queued for now, so a reminder or a delayed follow-up had to write the `stk_job` row by hand. A timezone-aware datetime is converted to server local time.
+- `job_at` takes the same arguments and returns the unsaved row, so a job that repeats adds its next run to its own session and the two commit together.
+- `stk verify` fails on a template that uses `layoutMixin` without `registerStkComponents(app)`. Such a page rendered with no menu items, theme switch or bell, logged nothing, and passed `stk smoke`.
+- `stk doctor` names the fix for a database stamped at a deleted revision file: restore the file and downgrade past it. It suggested `stk db stamp heads`, which marks a regenerated revision as applied while the table keeps its old shape.
+- The docs cover rows that belong to the signed-in user, and adding an app's own commands to `stk`.
+
 ## v17.24.0 (2026-12-19)
 
 No migration required.
