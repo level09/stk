@@ -83,6 +83,27 @@ async def before_request():
 
 `uv run stk inspect routes --json` reports which routes are guarded, and `stk verify` fails if a route reported as guarded is reachable anonymously.
 
+## Rows that belong to a user
+
+`stk new` writes admin-only pages over every row. When each row belongs to the signed-in user, give the model `user_id = Column(Integer, ForeignKey("user.id"), nullable=False, index=True)`, guard the blueprint with `@auth_required("session")` alone, and put the owner in every query:
+
+```python
+async def own_note(note_id):
+    return await g.db_session.scalar(
+        select(Note).where(Note.id == note_id, Note.user_id == current_user.id)
+    )
+
+
+@bp.post("/api/note/<int:note_id>")
+async def update_note(note_id):
+    note = await own_note(note_id)
+    if note is None:
+        return {"message": "Note not found"}, 404
+    ...
+```
+
+Another user's row answers 404, the same as a row that does not exist. Lists filter on `Note.user_id == current_user.id`, and create sets `note.user_id = current_user.id` after `from_dict`: the owner comes from the session, never from the request body.
+
 ## CSRF and webhooks
 
 Every mutation requires a CSRF token, which Axios sends from the shared layout token. A third-party webhook without a session opts out with `@csrf_exempt` from `stk.security`, placed under the route decorator, and must authenticate the caller itself, for example by checking an HMAC signature. See [Authentication](/authentication).
