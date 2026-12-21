@@ -1,7 +1,8 @@
 services:
 
   redis:
-    container_name: redis 
+    container_name: redis
+    restart: always
     image: 'redis:7-alpine'
     command: redis-server --requirepass ${REDIS_PASSWORD:?Set a unique REDIS_PASSWORD}
     volumes:
@@ -16,6 +17,7 @@ services:
 
   postgres:
     container_name: postgres
+    restart: always
     image: 'postgres:15-alpine'
     # JIT compiles any query the planner costs above jit_above_cost, which can take
     # seconds for a query that runs in milliseconds.
@@ -37,6 +39,7 @@ services:
   website:
     container_name: website
     build: .
+    restart: always
     depends_on:
       redis:
         condition: service_healthy
@@ -53,12 +56,7 @@ services:
       - SECURITY_WAN_RP_ID=${STK_HOST:?Set the public DNS name}
       - SECURITY_WAN_EXPECTED_ORIGIN=https://${STK_HOST:?Set the public DNS name}
       - SQLALCHEMY_DATABASE_URI=postgresql+asyncpg://stk:${DB_PASSWORD:?Set a unique DB_PASSWORD}@postgres/stk
-      - REDIS_SESSION=redis://:${REDIS_PASSWORD:?Set a unique REDIS_PASSWORD}@redis:6379/1
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?Set a unique REDIS_PASSWORD}@redis:6379/1
 
   # Runs durable jobs. Without it, enqueued jobs wait in stk_job forever.
   worker:

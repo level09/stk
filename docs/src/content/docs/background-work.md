@@ -34,7 +34,7 @@ Tasks live only as long as the process. Work that must survive a restart is a du
 
 ## Durable jobs
 
-A durable job is a row in the `stk_job` table, so it survives restarts and deploys. Register an async function with `@job`; it receives a DB session and the payload as keyword arguments. Enqueue it by name from anywhere, and run `uv run stk worker` beside the web server to drain the table. Without a worker, jobs wait in the table and nothing errors; `stk doctor` warns once a queued job is five minutes past due. The deploy script and the Compose file each run one:
+A durable job is a row in the `stk_job` table, so it survives restarts and deploys. Register an async function with `@job`; it receives a DB session and the payload as keyword arguments. Enqueue it by name from anywhere, and run `uv run stk worker` beside the web server to drain the table. Without a worker, jobs wait in the table and nothing errors; `stk doctor` warns once a queued job is five minutes past due, whether the worker is stopped or busy. The deploy script and the Compose file each run one:
 
 ```python
 from stk.tasks import enqueue, job
@@ -49,7 +49,7 @@ async def send_report(session, user_id):
 await enqueue("send_report", user_id=user.id)
 ```
 
-To run a job later, `enqueue_at` takes the time first: a `datetime`, or a `timedelta` from now. A timezone-aware datetime is converted to server local time; a naive one is read as server local time. The worker polls every two seconds, so a job starts within a few seconds of its time:
+To run a job later, `enqueue_at` takes the time first: a `datetime`, or a `timedelta` from now. A timezone-aware datetime is converted to server local time; a naive one is read as server local time. An idle worker polls every two seconds, so a job starts within a few seconds of its time unless the worker is busy with another:
 
 ```python
 from stk.tasks import enqueue_at
@@ -74,7 +74,7 @@ The chain ends when a run fails its last attempt, and `/jobs` shows it as `faile
 
 The job is named after its function, so renaming the function strands rows already queued under the old name. The payload is stored as JSON: pass ids, not model instances. `enqueue` commits in its own session, so a request that rolls back afterwards still leaves the job queued.
 
-The worker runs one job at a time and commits the job's writes together with marking it `done`. A job that raises is rolled back, its traceback is stored, and it is retried after 30 seconds, then 60, until its third attempt fails and it stays `failed`. Write jobs to be safe to run twice: a worker that dies mid-job leaves it `running`, and any worker requeues it once its claim runs out, which is the claiming worker's `--timeout` (3600 seconds) plus a minute. Workers check for such jobs at least once a minute. A worker whose claim ran out discards its job's writes when it finishes, so two runs never both commit. Jobs run inside the app context, so `current_app` works. A job still running at `--timeout` is cancelled and counts as a failed attempt. Stopping the worker with SIGTERM or Ctrl-C hands the current job back without spending an attempt. With `STK_ENV=development`, the worker restarts itself between jobs when a module it loaded from the app or stk changes on disk, so it never runs yesterday's code. An app's own long-running command can do the same: pass `until=` to `work()`, or call `changed_source(root, ...)` from `stk.cli.base`, which returns the first changed file.
+The worker runs one job at a time and commits the job's writes together with marking it `done`. A job that raises is rolled back, its traceback is stored, and it is retried after 30 seconds, then 60, until its third attempt fails and it stays `failed`. Write jobs to be safe to run twice: a worker that dies mid-job leaves it `running`, and any worker requeues it once its claim runs out, which is the claiming worker's `--timeout` (3600 seconds) plus a minute. Workers check for such jobs between jobs, at most once a minute. A worker whose claim ran out discards its job's writes when it finishes, so two runs never both commit. Jobs run inside the app context, so `current_app` works. A job still running at `--timeout` is cancelled and counts as a failed attempt. Stopping the worker with SIGTERM or Ctrl-C hands the current job back without spending an attempt. With `STK_ENV=development`, the worker restarts itself between jobs when a module it loaded from the app or stk changes on disk, so it never runs yesterday's code. An app's own long-running command can do the same: pass `until=` to `work()`, or call `changed_source(root, ...)` from `stk.cli.base`, which returns the first changed file.
 
 On PostgreSQL, run as many workers as you like: each claim uses `FOR UPDATE SKIP LOCKED`. SQLite has one writer at a time, so run a single worker there.
 

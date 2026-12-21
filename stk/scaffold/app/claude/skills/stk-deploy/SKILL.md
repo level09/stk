@@ -34,31 +34,27 @@ on the server at `/home/<app-user>/.credentials`.
 
 ## Hard warnings
 
-- **Never re-run deploy.sh on a live app.** It is install-only: it deletes and
-  re-clones the app directory. With SQLite the database is
-  `instance/stk.db` *inside* that directory, so a re-run destroys production
-  data. Use the update flow below.
-- **Private repos fail silently at the clone step**: the script clones over
-  plain HTTPS. Either make the repo public, or pre-seed a read-only GitHub
-  token on the server and clone via `git@github.com:` manually first.
+- **deploy.sh is install-only.** It refuses to run once the app's service
+  has started, since an install re-clones the app and with SQLite the database is
+  `instance/stk.db` inside it. Use the update flow below.
+- **Public repos only**: the script clones over plain HTTPS. Deploy a private
+  repo with the manual setup in the deployment docs.
+- **App secrets**: an app that lists `STK_REQUIRED_IN_PRODUCTION` passes them
+  in `ENV_FILE=/path/to/file`, written into the generated `.env`.
 
 ## Update flow (every deploy after the first)
 
-```bash
-ssh <app-user>@<domain>
-cd ~/<domain>
-git pull
-uv sync --frozen --no-dev
-uv run --no-sync stk db upgrade   # stk's migrations and the app's, if any are new
-sudo systemctl restart <domain>.service <domain>-worker.service
-```
-
-The app user's sudoers allows managing only its own two services.
+Read the VPS update commands from `uv run stk docs deployment` in the app's
+local checkout, at the commit being deployed: the server's installed docs are
+the old version's until the update syncs. Run them as the app user in
+`~/<domain>`. A PostgreSQL install syncs with `--extra full`, without which uv
+removes the database driver.
 
 ## Verify
 
 - `curl -I https://<domain>` returns 200/302 with the security headers.
 - Log in as admin, create a throwaway record, restart the service, confirm it
   survives (proves the DB path).
-- `systemctl is-active <domain>-worker.service` is `active`, and
+- `systemctl is-active` is `active` for `<domain>.service` and for
+  `<domain>-worker.service`, checked one at a time, and
   `uv run --no-sync stk doctor` shows no overdue jobs.

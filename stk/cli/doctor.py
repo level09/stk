@@ -173,7 +173,7 @@ def _check_admin(config):
     return _finding("admin user", WARN, "no admin user", "uv run stk install")
 
 
-# A worker polls every two seconds, so a due job this late means none is running.
+# An idle worker polls every two seconds, so a due job this late is a backlog.
 OVERDUE_JOB = timedelta(minutes=5)
 
 
@@ -188,7 +188,7 @@ async def overdue_jobs(session):
 
 
 def _check_jobs():
-    """Queued jobs past due: no `stk worker` is draining the table, and nothing errors."""
+    """Queued jobs past due: the worker is stopped or busy, and nothing errors."""
 
     async def _overdue():
         async with ext.async_session_factory() as session:
@@ -203,9 +203,9 @@ def _check_jobs():
             "jobs",
             WARN,
             f"{count} queued job(s) overdue, oldest due {oldest:%Y-%m-%d %H:%M}: "
-            "no worker is running them",
-            "run uv run stk worker beside the web server "
-            "(deploy.sh installs <domain>-worker.service)",
+            "the worker is stopped or busy",
+            "check that uv run stk worker is running (deploy.sh installs "
+            "<domain>-worker.service) and whether a long job holds it",
         )
     return _finding("jobs", OK, "no overdue jobs")
 

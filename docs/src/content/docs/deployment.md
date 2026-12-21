@@ -86,18 +86,23 @@ wget -qO /tmp/deploy.sh https://raw.githubusercontent.com/level09/stk/master/dep
 | `ADMIN_PASSWORD` | (generated) | Admin password |
 | `SKIP_SSL` | `false` | `true` serves plain HTTP, for IP-only testing |
 | `PYTHON_PORT` | `5000` | Internal uvicorn port |
+| `ENV_FILE` | (none) | A file of the app's own settings, such as its `STK_REQUIRED_IN_PRODUCTION` secrets, written into the generated `.env`; the generated values win |
 
-`deploy.sh` is install-only. It deletes and re-clones the app directory, and with SQLite the database lives inside it at `instance/stk.db`, so running it again on a live server destroys production data. It also clones over plain HTTPS, so a private repository fails at the clone step: make it public, or clone it yourself with a read-only deploy key first.
+`deploy.sh` is install-only, and refuses to run once the app's service has been started: an install clones the app fresh, and with SQLite the database lives inside the checkout at `instance/stk.db`. An install that fails before starting it can be run again; after that, fix `.env` and restart the service. It clones over plain HTTPS, so it deploys public repositories; deploy a private one with the manual setup below. It ends by checking that the app answers `/health` and that neither service has restarted, and prints the service log when one has.
 
 Commit the app's `uv.lock`: the install syncs from it. Update a deployed app as the app user, in the app directory:
 
 ```bash
-git pull && uv sync --frozen --no-dev && uv run stk db upgrade && sudo systemctl restart <domain>.service <domain>-worker.service
+git pull &&
+  uv sync --frozen --no-dev &&
+  uv run --no-sync stk db upgrade &&
+  sudo systemctl restart <domain>.service &&
+  sudo systemctl restart <domain>-worker.service
 ```
 
-Add `--extra full` to the sync on a PostgreSQL install, and run `protect-mfa` as above. The app user's sudoers entry allows managing only its own two services.
+On a PostgreSQL install, sync with `uv sync --frozen --no-dev --extra full`: without the extra, uv removes the database driver. Run `protect-mfa` as above. The app user's sudoers entry allows managing only its own two services, one per command.
 
-Check a deploy with `curl -sI https://<domain>/` (expect 200 or a redirect to login) and `systemctl is-active <domain>.service <domain>-worker.service`, then sign in with the saved credentials, create a record, restart the service, and confirm the record is still there.
+Check a deploy with `curl -sI https://<domain>/` (expect 200 or a redirect to login), and `systemctl is-active <domain>.service` and `systemctl is-active <domain>-worker.service` one at a time: given both, it succeeds when either is active. Then sign in with the saved credentials, create a record, restart the service, and confirm the record is still there.
 
 ## Docker Compose
 
@@ -183,7 +188,7 @@ Restart=always
 WantedBy=multi-user.target
 ```
 
-Restart both after each deploy. `stk doctor` warns when queued jobs are more than five minutes past due, which means no worker is running them.
+Restart both after each deploy. `stk doctor` warns when queued jobs are more than five minutes past due: the worker is stopped, or busy with a long job.
 
 The proxy must pass `Host` and `X-Forwarded-Proto` and upgrade WebSocket connections. Let it pass `/static/` to the app too: the app serves the app's files before stk's and sets their cache headers by version, which a proxy reading one folder from disk cannot. With Nginx:
 

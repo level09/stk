@@ -59,8 +59,14 @@ interactive_setup() {
 validate() {
     [ "$EUID" -eq 0 ] || error "Must run as root (use sudo)"
     [ -z "$DOMAIN" ] && error "DOMAIN is required"
+    # It names files, the checkout and the sudoers entry.
+    [[ "$DOMAIN" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || error "DOMAIN must be a bare host name, such as example.com"
     [ -z "$REPO" ] && error "REPO is required: your app's GitHub repository (owner/name)"
     [ "$DB" = "sqlite" ] || [ "$DB" = "postgres" ] || error "DB must be sqlite or postgres"
+    # Once started, the app holds data: a re-run would delete the checkout, and
+    # with SQLite the database inside it. An install that never started can rerun.
+    systemctl is-enabled --quiet "${DOMAIN}.service" 2>/dev/null && error "${DOMAIN} is already deployed. Update it instead: https://docs.stkit.dev/deployment/"
+    [ -z "$ENV_FILE" ] || [ -f "$ENV_FILE" ] || error "ENV_FILE ${ENV_FILE} does not exist"
 
     # Derive defaults
     APP_USER="${APP_USER:-${DOMAIN%%.*}}"
@@ -78,8 +84,8 @@ validate() {
     APP_DIR="/home/${APP_USER}/${DOMAIN}"
     GIT_URL="https://github.com/${REPO}.git"
 
-    TOTAL_STEPS=14
-    if [ "$DB" = "postgres" ]; then TOTAL_STEPS=15; fi
+    TOTAL_STEPS=15
+    if [ "$DB" = "postgres" ]; then TOTAL_STEPS=16; fi
 }
 
 # Install system packages
@@ -117,6 +123,8 @@ install_postgres() {
         sudo -u postgres createuser "$APP_USER" 2>/dev/null || true
         sudo -u postgres createdb "$APP_USER" -O "$APP_USER" 2>/dev/null || true
         sudo -u postgres psql -qc "ALTER USER \"${APP_USER}\" WITH PASSWORD '${DB_PASSWORD}';" >/dev/null
+        # JIT can spend seconds compiling a query that runs in milliseconds.
+        sudo -u postgres psql -qc "ALTER ROLE \"${APP_USER}\" SET jit = off;" >/dev/null
         step_done
     fi
 }
@@ -164,9 +172,8 @@ setup_ssh() {
 # Clone repository
 clone_repo() {
     step "Cloning repository"
-    if [ -d "$APP_DIR" ]; then
-        rm -rf "$APP_DIR"
-    fi
+    # Left by an install that failed before it started the app.
+    rm -rf "$APP_DIR"
     sudo -u "$APP_USER" git clone -q --branch "$BRANCH" "$GIT_URL" "$APP_DIR"
     # uvicorn serves the app named by `[tool.stk] app` in its pyproject.toml.
     APP_MODULE=$(sed -n 's/^app *= *"\(.*\)"/\1/p' "${APP_DIR}/pyproject.toml" | head -1)
@@ -187,7 +194,7 @@ setup_python() {
     local extras=""
     [ "$DB" = "postgres" ] && extras="--extra full"
     # shellcheck disable=SC2086
-    sudo -u "$APP_USER" bash -c "cd $APP_DIR && /usr/local/bin/uv sync --frozen --no-dev --python 3.13 $extras" >/dev/null 2>&1
+    sudo -u "$APP_USER" bash -c "cd $APP_DIR && /usr/local/bin/uv sync --quiet --frozen --no-dev --python 3.13 $extras" >/dev/null
     step_done
 }
 
@@ -202,7 +209,11 @@ generate_env() {
         environment="development"
     fi
 
-    cat > "${APP_DIR}/.env" << EOF
+    # The app's own settings first, such as its STK_REQUIRED_IN_PRODUCTION
+    # secrets: a later line wins, so these cannot override the values below.
+    { cat "${ENV_FILE:-/dev/null}"; echo; } > "${APP_DIR}/.env"
+
+    cat >> "${APP_DIR}/.env" << EOF
 QUART_DEBUG=0
 STK_ENV=${environment}
 STK_PUBLIC_URL=${scheme}://${DOMAIN}
@@ -229,16 +240,20 @@ EOF
 # Initialize database (Alembic migrations to head)
 init_database() {
     step "Initializing database"
-    sudo -u "$APP_USER" bash -c "cd $APP_DIR && /usr/local/bin/uv run --no-sync stk create-db" >/dev/null 2>&1
+    sudo -u "$APP_USER" bash -c "cd $APP_DIR && /usr/local/bin/uv run --no-sync stk create-db" >/dev/null
     step_done
 }
 
 # Create admin user
 create_admin() {
     step "Creating admin user"
-    sudo -u "$APP_USER" bash -c "cd $APP_DIR && /usr/local/bin/uv run --no-sync stk install -e '${ADMIN_EMAIL}' -p '${ADMIN_PASSWORD}'" >/dev/null 2>&1
+    sudo -u "$APP_USER" bash -c "cd $APP_DIR && /usr/local/bin/uv run --no-sync stk install -e '${ADMIN_EMAIL}' -p '${ADMIN_PASSWORD}'" >/dev/null
 
-    # Save credentials
+    # A PostgreSQL retry finds the admin an earlier attempt created and saved.
+    if [ "$DB" = "postgres" ] && [ -f "/home/${APP_USER}/.credentials" ]; then
+        step_done
+        return
+    fi
     cat > "/home/${APP_USER}/.credentials" << EOF
 stk Deployment Credentials
 ─────────────────────────────
@@ -388,6 +403,31 @@ start_services() {
     step_done
 }
 
+# A started unit can still crash: check the app answers and neither unit restarted
+verify_services() {
+    step "Checking the services"
+    local unit tries=0
+    until curl -fsS --max-time 2 -o /dev/null "http://127.0.0.1:${PYTHON_PORT}/health" 2>/dev/null; do
+        tries=$((tries + 1))
+        if [ "$tries" -ge 30 ]; then
+            echo ""
+            journalctl -u "${DOMAIN}.service" -n 30 --no-pager >&2
+            error "${DOMAIN}.service did not answer /health"
+        fi
+        sleep 1
+    done
+    # Past RestartSec, so a unit that crashed on start has restarted by now.
+    sleep 5
+    for unit in "${DOMAIN}.service" "${DOMAIN}-worker.service"; do
+        if ! systemctl is-active --quiet "$unit" || [ "$(systemctl show -p NRestarts --value "$unit")" != "0" ]; then
+            echo ""
+            journalctl -u "$unit" -n 30 --no-pager >&2
+            error "${unit} is inactive or has restarted"
+        fi
+    done
+    step_done
+}
+
 # Success message
 success_message() {
     local url
@@ -416,6 +456,7 @@ main() {
     BRANCH="${BRANCH:-master}"
     DB="${DB:-sqlite}"
     SKIP_SSL="${SKIP_SSL:-false}"
+    ENV_FILE="${ENV_FILE:-}"
 
     # Check if interactive mode (no DOMAIN set)
     if [ -z "$DOMAIN" ]; then
@@ -448,6 +489,7 @@ main() {
     harden_ssh
     setup_firewall
     start_services
+    verify_services
 
     success_message
 }

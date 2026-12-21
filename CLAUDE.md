@@ -35,7 +35,7 @@ stk is a lean agent-operable SaaS framework. The goal is not to add AI features;
 
 3. **Skills** in `.claude/skills/` (mirrored at `.agents/skills/`) hold procedures: `stk-blueprint`, `stk-api`, `stk-migrate`, `stk-deploy`, `stk-verify`, and `stk-lessons` (when a gotcha the docs missed costs you time, log one line in `.stk/lessons.md`).
 
-When you change behavior, update its docs page in the same commit. `cli.md` is generated: rerun `uv run stk inspect commands --markdown > docs/src/content/docs/cli.md`. `stk verify` fails when docs name commands, flags, settings, or files the code lacks, or when this index misses a page.
+When you change behavior, update its docs page in the same commit. A new runtime need (process, secret, extra, schedule) also updates `deploy.sh`, scaffold Compose and the release note's upgrade steps. `cli.md` is generated: rerun `uv run stk inspect commands --markdown > docs/src/content/docs/cli.md`.
 
 ## Commands
 

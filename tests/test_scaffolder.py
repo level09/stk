@@ -305,8 +305,10 @@ class InitAndNewTests(unittest.TestCase):
         self.assertTrue((self.app / "AGENTS.md").samefile(self.app / "CLAUDE.md"))
         self.assertTrue((self.app / ".agents/skills/stk-blueprint/SKILL.md").is_file())
         self.assertTrue((self.app / ".agents/skills/stk-verify/SKILL.md").is_file())
-        # CI tests on the Postgres production runs, not a newer one.
         compose = (self.app / "docker-compose.yml").read_text()
+        # Without a worker, enqueued jobs never run and nothing errors.
+        self.assertIn('command: ["python", "-m", "stk", "worker"]', compose)
+        # CI tests on the Postgres production runs, not a newer one.
         ci = (self.app / ".github/workflows/checks.yml").read_text()
         [image] = re.findall(r"image: '?(postgres:[\w.-]+)", compose)
         self.assertIn(f"image: {image}", ci)
