@@ -1,5 +1,11 @@
 # Changelog
 
+## v17.28.0 (2026-12-21)
+
+No migration required.
+
+- `SECURITY_WAN_PREFER_ML_DSA=True` offers post-quantum ML-DSA passkeys at enrollment, falling back to classical algorithms. stk now requires quart-security 2.6.0, which added it. ML-DSA public keys run to 2.6 KB; the passkey column's declared 1024-byte length was never enforced on SQLite or PostgreSQL and is dropped from the model.
+
 ## v17.27.1 (2026-12-21)
 
 No migration required.
