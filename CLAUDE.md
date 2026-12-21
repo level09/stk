@@ -1,10 +1,8 @@
 # CLAUDE.md
 
-Guidance for coding agents working in this repository. `AGENTS.md` is a symlink to this file.
+`AGENTS.md` links here. Use stkit in copy and `stk` in commands and imports. See [brand and SVGs](brand/README.md).
 
-Use stkit in public copy. Keep `stk` in commands and imports. Follow [the brand guide](brand/README.md) and use the supplied SVGs.
-
-stk is an installed package. An app is a separate package made by `stk init`: `myapp/app.py` builds `Stk(__name__, config=Config, extensions=[...])`, each extension is a package with `init_app(app)`, and the app never edits a stk file. This repository runs its bundled example app, `examples/minimal`.
+`stk init` creates a separate app package. Never edit installed framework files. `myapp/app.py` builds `Stk(__name__, config=Config, extensions=[...])`. Each extension exposes `init_app(app)`. This repo runs `examples/minimal`.
 
 ## What is stk
 
