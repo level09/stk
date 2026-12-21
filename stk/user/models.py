@@ -196,7 +196,7 @@ class WebAuthn(Base):
 
     id = Column(Integer, primary_key=True)
     credential_id = Column(LargeBinary(1024), index=True, nullable=False, unique=True)
-    public_key = Column(LargeBinary(1024), nullable=False)
+    public_key = Column(LargeBinary, nullable=False)
     sign_count = Column(Integer, default=0, nullable=False)
     transports = Column(JSON, nullable=True)
     extensions = Column(String(255), nullable=True)

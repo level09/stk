@@ -56,6 +56,7 @@ See [Renaming Your App](/branding).
 | `SECURITY_POST_CONFIRM_VIEW` | `/` | Where opening the email confirmation link lands. |
 | `SECURITY_WAN_RP_ID` | unset | Passkey relying party: your bare DNS name. |
 | `SECURITY_WAN_EXPECTED_ORIGIN` | unset | Passkey origin: your HTTPS origin. |
+| `SECURITY_WAN_PREFER_ML_DSA` | `False` | Offer post-quantum ML-DSA passkeys first at enrollment, with classical algorithms as fallback. |
 | `SESSION_COOKIE_SECURE` | `True` | Set `False` only for local HTTP; under plain HTTP a secure cookie breaks login. |
 | `SESSION_COOKIE_HTTPONLY` | `True` | |
 | `SESSION_COOKIE_SAMESITE` | `Lax` | |

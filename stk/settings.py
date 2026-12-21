@@ -72,6 +72,9 @@ class Config:
     SECURITY_WEBAUTHN = True
     SECURITY_WAN_ALLOW_AS_FIRST_FACTOR = True
     SECURITY_WAN_ALLOW_AS_MULTI_FACTOR = True
+    SECURITY_WAN_PREFER_ML_DSA = (
+        os.environ.get("SECURITY_WAN_PREFER_ML_DSA", "False").lower() == "true"
+    )
 
     # Session configuration (quart-session for Redis, Quart cookie sessions otherwise)
     SESSION_TYPE = _SESSION_TYPE

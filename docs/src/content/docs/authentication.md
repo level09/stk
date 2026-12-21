@@ -44,6 +44,8 @@ The first key encrypts new data and every listed key can decrypt. After upgradin
 
 Passkeys need `SECURITY_WAN_RP_ID` set to your DNS name and `SECURITY_WAN_EXPECTED_ORIGIN` set to your HTTPS origin.
 
+Set `SECURITY_WAN_PREFER_ML_DSA=True` to offer post-quantum passkeys. Enrollment then asks for ML-DSA-44, ML-DSA-65 or ML-DSA-87 first and keeps the classical algorithms after them, so an authenticator without ML-DSA enrolls as before. Passkeys enrolled earlier keep working, and the setting changes only new enrollments.
+
 ## OAuth
 
 Google and GitHub login are off until enabled:
