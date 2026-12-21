@@ -1,5 +1,18 @@
 # Changelog
 
+## v17.27.0 (2026-12-21)
+
+No migration required. On a server from 17.26's `deploy.sh`, restart the two services with one `sudo systemctl restart` each: the sudoers entry allows one unit per command, so the combined command 17.26 documented is refused. An app made by an earlier `stk init` adds `restart: always` to its `redis`, `postgres` and `website` services, renames `REDIS_SESSION` to `REDIS_URL` in `docker-compose.yml`, and points the `Dockerfile` health check at `/health`. On an existing PostgreSQL install, `ALTER ROLE <app-user> SET jit = off;` gives it the new default.
+
+- `deploy.sh` ends by checking that the app answers `/health` and that neither service has restarted, and prints the service's log when one has. It reported a deploy as done while the app crash-looped.
+- `deploy.sh` shows the errors from dependency install, migration and admin creation. An app whose `STK_REQUIRED_IN_PRODUCTION` secrets were missing stopped at "Initializing database" with no reason given.
+- `ENV_FILE=/path` writes the app's own settings, such as those secrets, into the generated `.env`, so such an app can deploy in one command. The generated production values win over the file's.
+- `deploy.sh` refuses to run once the app's service has been started. A second run deleted the checkout, and with SQLite the database inside it. An install that fails before starting it can be run again.
+- `deploy.sh` turns PostgreSQL JIT off for the app's role, as the Compose file already did.
+- Compose restarts Redis, PostgreSQL and the app after a reboot, sets `REDIS_URL`, which a `REDIS_URL` in `.env` overrode when it was `REDIS_SESSION`, and takes its app health check from the `Dockerfile`. The `Dockerfile` checked `/`, which answers 400 under the production host check, and now allows 60 seconds for migrations at startup.
+- The deployment docs and `stk-deploy` skill update a PostgreSQL install with `--extra full`. The skill left it out, so the update uninstalled the database driver. The skill now points to the installed deployment docs instead of keeping its own copy of the commands.
+- `stk doctor` says overdue jobs mean the worker is stopped or busy. It said no worker was running, which is wrong while one runs a long job.
+
 ## v17.26.0 (2026-12-21)
 
 No migration required. A server set up with an earlier `deploy.sh` has no worker: add `/etc/systemd/system/<domain>-worker.service` as the deployment docs show, run `systemctl enable --now <domain>-worker.service`, and add its start, stop, restart and status commands to `/etc/sudoers.d/<app-user>`. An app made by an earlier `stk init` adds the `worker` service to its own `docker-compose.yml`.
