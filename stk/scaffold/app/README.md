@@ -1,6 +1,6 @@
 # __App__
 
-Built on [stk](https://github.com/level09/stk) __stk_version__. The app composes stk
+Built on [stk](https://github.com/level09/stkit) __stk_version__. The app composes stk
 from `__app__/app.py` and never edits stk's files.
 
 ```bash

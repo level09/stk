@@ -23,7 +23,7 @@ SQLite by default, PostgreSQL+Redis optional.
 Run from your machine against the server, or on the server as root:
 
 ```bash
-wget -qO /tmp/deploy.sh https://raw.githubusercontent.com/level09/stk/master/deploy.sh
+wget -qO /tmp/deploy.sh https://raw.githubusercontent.com/level09/stkit/master/deploy.sh
 sudo DOMAIN=example.com REPO=<github-user>/<repo> bash /tmp/deploy.sh
 ```
 

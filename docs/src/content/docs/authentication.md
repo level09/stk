@@ -7,7 +7,7 @@ sidebar:
 
 ## Overview
 
-stk builds authentication on quart-security: session auth, roles, TOTP two-factor, WebAuthn passkeys, recovery codes, and opt-in Google and GitHub OAuth. Production requirements are in [SECURITY.md](https://github.com/level09/stk/blob/master/SECURITY.md); the [deployment guide](/deployment) covers the settings you must set.
+stk builds authentication on quart-security: session auth, roles, TOTP two-factor, WebAuthn passkeys, recovery codes, and opt-in Google and GitHub OAuth. Production requirements are in [SECURITY.md](https://github.com/level09/stkit/blob/master/SECURITY.md); the [deployment guide](/deployment) covers the settings you must set.
 
 ## Accounts and passwords
 

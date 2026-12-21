@@ -65,7 +65,7 @@ jobs:
   # Only this job can mint the PyPI token, and it runs no project code.
   publish:
     needs: build
-    if: github.repository == 'level09/stk'
+    if: github.repository == 'level09/stkit'
     runs-on: ubuntu-latest
     environment:
       name: pypi

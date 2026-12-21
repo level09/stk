@@ -24,7 +24,7 @@ const releases = Array.from(changelog.matchAll(/^## (v\d+\.\d+\.\d+) /gm), ([, t
 				<p>Choose a version to read this page on GitHub.</p>
 				<div class="releases">
 					{releases.map(tag => (
-						<a href={`https://github.com/level09/stk/blob/${tag}/docs/src/content/docs${markdown}`}>{tag}</a>
+						<a href={`https://github.com/level09/stkit/blob/${tag}/docs/src/content/docs${markdown}`}>{tag}</a>
 					))}
 				</div>
 			</details>

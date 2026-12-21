@@ -52,8 +52,8 @@ export default defineConfig({
 					},
 				},
 			],
-			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/level09/stk' }],
-			editLink: { baseUrl: 'https://github.com/level09/stk/edit/master/docs/' },
+			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/level09/stkit' }],
+			editLink: { baseUrl: 'https://github.com/level09/stkit/edit/master/docs/' },
 			sidebar: [
 				{ label: 'Start', items: ['getting-started', 'build-loop', 'shell', 'ai-coding'] },
 				{

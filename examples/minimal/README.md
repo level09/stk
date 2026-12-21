@@ -1,6 +1,6 @@
 # Minimal
 
-Built on [stk](https://github.com/level09/stk) 17.0.0. The app composes stk
+Built on [stk](https://github.com/level09/stkit) 17.0.0. The app composes stk
 from `minimal/app.py` and never edits stk's files.
 
 ```bash
