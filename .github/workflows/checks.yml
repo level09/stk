@@ -135,12 +135,17 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -keyout "$TLS_PRIVATE_KEY" -out "$TLS_CERTIFICATE" -days 1 -subj /CN=localhost
           chmod 644 "$TLS_PRIVATE_KEY"
           printf '%s\n' 'SECRET_KEY=isolated-container-secret-key-for-ci' 'SECURITY_PASSWORD_SALT=isolated-container-salt-for-ci' > .env
+          # Hosted runners sometimes hold port 443 already, which failed the
+          # stack at startup. Publish nginx on spare ports; curl connects there
+          # with the URL and Host header unchanged.
+          printf '%s\n' 'services:' '  nginx:' '    ports: !override' "      - '8080:8080'" "      - '8443:8443'" > docker-compose.override.yml
       - name: Start production stack
         working-directory: ciapp
         run: docker compose up -d --build --wait --wait-timeout 180
       - name: TLS, cookies, CSRF, and restricted database role
         working-directory: ciapp
         run: |
+          curl() { command curl --connect-to localhost:80:localhost:8080 --connect-to localhost:443:localhost:8443 "$@"; }
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost/)" = 308
           curl -fkSs https://localhost/health
           curl -fkSs -D /tmp/stk-container-headers.txt https://localhost/login -o /tmp/stk-container-login.html
