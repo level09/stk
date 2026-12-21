@@ -1919,7 +1919,7 @@ asyncio = [
 
 [[package]]
 name = "stkit"
-version = "17.27.0"
+version = "17.27.1"
 source = { editable = "../../" }
 dependencies = [
     { name = "aiosmtplib" },

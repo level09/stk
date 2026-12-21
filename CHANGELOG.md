@@ -1,5 +1,11 @@
 # Changelog
 
+## v17.27.1 (2026-12-21)
+
+No migration required.
+
+- `deploy.sh` refuses to run on a server where it installed another app. It installs one app per server: a second one replaced the first's Caddyfile and port, and a domain sharing its first label (`app.foo.com`, `app.bar.com`) took over its app user and reset its database password.
+
 ## v17.27.0 (2026-12-21)
 
 No migration required. On a server from 17.26's `deploy.sh`, restart the two services with one `sudo systemctl restart` each: the sudoers entry allows one unit per command, so the combined command 17.26 documented is refused. An app made by an earlier `stk init` adds `restart: always` to its `redis`, `postgres` and `website` services, renames `REDIS_SESSION` to `REDIS_URL` in `docker-compose.yml`, and points the `Dockerfile` health check at `/health`. On an existing PostgreSQL install, `ALTER ROLE <app-user> SET jit = off;` gives it the new default.
