@@ -1,16 +1,16 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/logo-dark.webp">
-    <img src="docs/src/assets/logo-light.webp" alt="stk" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/stkit-green.svg">
+    <img src="brand/logo/stkit-ink.svg" alt="stkit" width="360">
   </picture>
 </p>
 
-<h1 align="center">stk</h1>
+<h1 align="center">stkit</h1>
 
 <p align="center">
-  <strong>Async Python framework with batteries you actually need.</strong><br>
+  <strong>Vibe code with confidence.</strong><br>
+  A Python web framework for coding agents. Inspect the running app, scaffold features in the app package and verify changes with machine-readable checks and browser evidence.<br>
   Auth, 2FA, WebAuthn, OAuth, WebSockets, admin dashboard, Vue 3 frontend. No build step, no third-party auth services. One codebase, you own everything.
-  STK makes SaaS apps legible, changeable, testable, and operable by agents.
 </p>
 
 <p align="center">
@@ -33,13 +33,13 @@ uv run stk install          # admin user
 uv run stk run              # localhost:5000
 ```
 
-Your app is its own package that composes stk, not a fork of it. Upgrading stk is a version bump.
+Your app is its own package that composes stkit, not a fork of it. Upgrading stkit is a version bump.
 
-## Why stk
+## Why stkit
 
 Most frameworks give you routing and leave the rest as homework. Auth alone eats weeks. Then you bolt on Clerk or Auth0, hand your users' credentials to a third party, and pay per-MAU for the privilege.
 
-stk ships what actually matters:
+stkit ships what actually matters:
 
 **You own your auth.** Login, session management, TOTP 2FA (Google Authenticator, Authy, 1Password), WebAuthn passkeys (Touch ID, YubiKey), recovery codes, OAuth (Google, GitHub). Production code, not a tutorial. Your users' data stays on your server.
 
@@ -53,11 +53,12 @@ stk ships what actually matters:
 
 **Built to be operated by agents.** `stk inspect` reports routes, auth guards, models, and commands as JSON. `stk verify` and `stk smoke` are a real gate: lint, migration drift, and a real browser that fails on console errors and invisible text. The docs ship in the wheel, so `stk docs` prints the pages for the installed version, and the gate fails when they drift from the code. An app can expose its own functions to agents as MCP tools.
 
-> **Want payments?** [ReadyKit](https://readykit.dev) adds Stripe, multi-tenancy, and teams on top of stk.
+> **Want payments?** [ReadyKit](https://readykit.dev) adds Stripe, multi-tenancy, and teams on top of stkit.
 
 ## What's included
 
 - **Auth and security:** Argon2id passwords (12 char minimum), TOTP 2FA, passkeys as first or second factor, recovery codes, Google and GitHub OAuth with PKCE and verified emails, session tracking by IP and device, account lockout, per-IP rate limits shared across workers, CSRF on every mutation. Public sign-up is off by default.
+- **Post-quantum passkeys:** set `SECURITY_WAN_PREFER_ML_DSA=True` (new in 17.28) to offer ML-DSA passkeys, with classical algorithms as fallback. See [authentication](https://docs.stkit.dev/authentication/).
 - **Admin dashboard:** users, roles, and an activity audit log, with server-paginated tables and JSON APIs.
 - **Real-time:** authenticated, origin-checked WebSockets that push to a named user and close when the session ends.
 - **Frontend:** Vue 3 and Vuetify 4 with no build step, dark mode, collapsible sidebar, notifications, Tabler Icons.
