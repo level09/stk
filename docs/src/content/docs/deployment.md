@@ -7,7 +7,7 @@ sidebar:
 
 ## Overview
 
-There are three ways to deploy: the one-command VPS script, Docker Compose, or a manual setup. All of them must meet the production requirements below. The full contract lives in [SECURITY.md](https://github.com/level09/stk/blob/master/SECURITY.md).
+There are three ways to deploy: the one-command VPS script, Docker Compose, or a manual setup. All of them must meet the production requirements below. The full contract lives in [SECURITY.md](https://github.com/level09/stkit/blob/master/SECURITY.md).
 
 ## Production requirements
 
@@ -71,7 +71,7 @@ stk's migrations and the app's are separate lineages in one version table, so a 
 On a fresh Ubuntu 22.04 or 24.04 server:
 
 ```bash
-wget -qO /tmp/deploy.sh https://raw.githubusercontent.com/level09/stk/master/deploy.sh && sudo DOMAIN=example.com REPO=you/yourapp bash /tmp/deploy.sh
+wget -qO /tmp/deploy.sh https://raw.githubusercontent.com/level09/stkit/master/deploy.sh && sudo DOMAIN=example.com REPO=you/yourapp bash /tmp/deploy.sh
 ```
 
 `deploy.sh` deploys an app made with `stk init` from its GitHub repository. It installs Caddy with automatic TLS, uv-managed Python 3.13, a dedicated app user, UFW, fail2ban, and key-only SSH. It generates a production `.env` with fresh secrets and the public URL and WebAuthn values, applies migrations, creates an admin user, and runs the app named by `[tool.stk] app` under uvicorn, as a systemd service named after the domain. A second service, `<domain>-worker.service`, runs `stk worker` so durable jobs run. SQLite is the default; `DB=postgres` adds PostgreSQL, Redis, and the `full` extra. Admin credentials are saved to `/home/<user>/.credentials`.
@@ -88,7 +88,7 @@ wget -qO /tmp/deploy.sh https://raw.githubusercontent.com/level09/stk/master/dep
 | `PYTHON_PORT` | `5000` | Internal uvicorn port |
 | `ENV_FILE` | (none) | A file of the app's own settings, such as its `STK_REQUIRED_IN_PRODUCTION` secrets, written into the generated `.env`; the generated values win |
 
-`deploy.sh` is install-only, and refuses to run once the app's service has been started: an install clones the app fresh, and with SQLite the database lives inside the checkout at `instance/stk.db`. An install that fails before starting it can be run again; after that, fix `.env` and restart the service. It clones over plain HTTPS, so it deploys public repositories; deploy a private one with the manual setup below. It ends by checking that the app answers `/health` and that neither service has restarted, and prints the service log when one has.
+`deploy.sh` installs one app on a fresh server, and refuses to run where it already installed another: a second app would replace the first's Caddy site, port, and possibly its app user and database. It is install-only, and refuses to run once the app's service has been started: an install clones the app fresh, and with SQLite the database lives inside the checkout at `instance/stk.db`. An install that fails before starting it can be run again; after that, fix `.env` and restart the service. It clones over plain HTTPS, so it deploys public repositories; deploy a private one with the manual setup below. It ends by checking that the app answers `/health` and that neither service has restarted, and prints the service log when one has.
 
 Commit the app's `uv.lock`: the install syncs from it. Update a deployed app as the app user, in the app directory:
 

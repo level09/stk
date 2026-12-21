@@ -67,6 +67,12 @@ validate() {
     # with SQLite the database inside it. An install that never started can rerun.
     systemctl is-enabled --quiet "${DOMAIN}.service" 2>/dev/null && error "${DOMAIN} is already deployed. Update it instead: https://docs.stkit.dev/deployment/"
     [ -z "$ENV_FILE" ] || [ -f "$ENV_FILE" ] || error "ENV_FILE ${ENV_FILE} does not exist"
+    # A second app would take over the Caddyfile, the port, and with a shared
+    # first label the app user and its database.
+    local unit
+    for unit in /etc/systemd/system/*.service; do
+        [[ $unit == "/etc/systemd/system/${DOMAIN}.service" ]] || ! grep -qs '^Description=stk App - ' "$unit" || error "deploy.sh installs one app per server, and ${unit##*/} is installed"
+    done
 
     # Derive defaults
     APP_USER="${APP_USER:-${DOMAIN%%.*}}"
@@ -464,7 +470,7 @@ main() {
         if [ ! -t 0 ]; then
             echo -e "${RED}Error:${NC} DOMAIN is required when running non-interactively"
             echo ""
-            echo "Usage: wget -qO /tmp/deploy.sh https://raw.githubusercontent.com/level09/stk/master/deploy.sh && sudo DOMAIN=example.com REPO=you/yourapp bash /tmp/deploy.sh"
+            echo "Usage: wget -qO /tmp/deploy.sh https://raw.githubusercontent.com/level09/stkit/master/deploy.sh && sudo DOMAIN=example.com REPO=you/yourapp bash /tmp/deploy.sh"
             exit 1
         fi
         interactive_setup
