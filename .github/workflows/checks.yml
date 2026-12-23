@@ -105,10 +105,12 @@ jobs:
         run: |
           uv run python -m unittest discover -s tests -p test_production_security.py -v
           uv run python -m unittest tests.test_migration_drift.MigratedDatabaseTest -v
+      # Unfixed Pillow ImageMath crash, unused here. Drop this ignore when uv audit
+      # (--ignore-until-fixed, below) goes red because a patched release is out.
       - name: Dependency advisories
         run: |
           uv export --frozen --no-hashes --no-emit-project --extra full --extra asgi -o /tmp/runtime.txt
-          uv run --no-project --with pip-audit python -m pip_audit -r /tmp/runtime.txt --no-deps --disable-pip
+          uv run --no-project --with pip-audit python -m pip_audit -r /tmp/runtime.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
 
   production-container:
     runs-on: ubuntu-latest
@@ -174,8 +176,8 @@ jobs:
 
       # uv audit is a preview command; drop the flag once it is stable
       - name: Audit locked dependencies for known vulnerabilities
-        run: uv audit --frozen --preview-features audit-command
+        run: uv audit --frozen --preview-features audit-command --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
 
       - name: Audit the example app's lock too
         working-directory: examples/minimal
-        run: uv audit --frozen --preview-features audit-command
+        run: uv audit --frozen --preview-features audit-command --ignore-until-fixed GHSA-rr9w-vmjp-9cg9

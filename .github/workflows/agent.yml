@@ -42,7 +42,7 @@ jobs:
         run: |
           failing=0
           uv run stk verify --json > "$RUNNER_TEMP/verify.json" || failing=1
-          uv audit --frozen --preview-features audit-command > "$RUNNER_TEMP/audit.txt" 2>&1 || failing=1
+          uv audit --frozen --preview-features audit-command --ignore-until-fixed GHSA-rr9w-vmjp-9cg9 > "$RUNNER_TEMP/audit.txt" 2>&1 || failing=1
           echo "failing=$failing" >> "$GITHUB_OUTPUT"
 
       - uses: anthropics/claude-code-action@v1
