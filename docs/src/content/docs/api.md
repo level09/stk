@@ -3,7 +3,7 @@ title: "JSON APIs"
 description: "List and mutation endpoints, error conventions, CSRF, webhooks, fetching user-supplied URLs, file uploads, and MCP tools for agents"
 ---
 
-`uv run stk new <module>` writes a complete, working set of these endpoints in `myapp/<module>/views.py`. Start from that file; this page explains its conventions.
+`uv run stk new <module>` writes a complete, working set of these endpoints in `myapp/<module>/views.py`. Start from that file; this page explains its conventions. For an app with its own frontend, start at [Build a JSON API app](/json-api).
 
 ## List endpoints
 

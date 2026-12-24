@@ -89,5 +89,5 @@ async def logout():
 @bp.get("/me")
 async def me():
     if not current_user.is_authenticated:
-        abort(401, description="Sign in required")
+        abort(401)
     return {"user": current_user.to_dict()}

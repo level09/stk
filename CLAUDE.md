@@ -22,6 +22,7 @@ stk is a lean agent-operable SaaS framework. The goal is not to add AI features;
 | Async REPL against the real app | `docs/src/content/docs/shell.md` |
 | App package, extensions, overrides, blueprints, request lifecycle | `docs/src/content/docs/architecture.md` |
 | Models, queries, migrations, SQLite traps | `docs/src/content/docs/models.md` |
+| App with its own JSON frontend: sign-in, limits, uploads, tests, production | `docs/src/content/docs/json-api.md` |
 | JSON endpoints, error conventions, webhooks, MCP tools | `docs/src/content/docs/api.md` |
 | Vue/Vuetify pages, components, navigation | `docs/src/content/docs/frontend.md` |
 | Background tasks, durable jobs, notifications, WebSocket push | `docs/src/content/docs/background-work.md` |
@@ -63,15 +64,15 @@ uv run stk test                     # One process per test module
 Backend:
 - Async SQLAlchemy, no `db` object. Models inherit `Base` from `stk/extensions.py`. Requests use `g.db_session`; CLI code and tasks use `ext.async_session_factory()`.
 - A second session inside a request (`consume_limit()`, `enqueue()`, `notify()`) goes before its first query or after its commit, or parallel load drains the pool.
-- Every handler is `async def`; every DB call is awaited. Import from `quart` and `quart_security`, never `flask*`.
+- Every handler is `async def`; await every DB call. Import from `quart` and `quart_security`, never `flask*`.
 - Every relationship uses `lazy="selectin"`. Never read a relationship on a row you just `add()`ed: load it with `await session.get(...)` or a query, or you get `MissingGreenlet`.
 - `User.from_dict()`, `Activity.register()`, `Session.create_session()` and the auth signal handlers are async.
-- Pagination is manual: `offset().limit()` plus `select(func.count())`. List endpoints return stdlib `json` via `Response(json.dumps(data), content_type="application/json")`.
-- Mutations arrive as `{item: {...}}`: read `json_data.get("item", {})`.
+- Pagination is manual: `offset().limit()` plus `select(func.count())`.
+- stk's own frontend sends mutations as `{item: {...}}`.
 - `Activity.register()` stores audit events and does not broadcast. `broadcast()` needs an explicit recipient; `session=` sends it at commit.
 - SQLite migrations: DDL is not transactional; a new NOT NULL column needs `server_default` in migration and model; keep the constraint naming convention on `Base.metadata`.
 - `stk verify` blocks drops, renames, retypes, and NOT NULL adds without a default in `upgrade()`. A rename is usually a mistaken drop + add from autogenerate; mark a deliberate one with `# destructive: <reason>`.
-- Tests: database tests use `migrated_app` and `signed_in_client` (`stk.testing`); other test configs subclass `TestingConfig`, never `Config` (`.env` loads at import). Pin env switches a test needs.
+- Database tests use `migrated_app` and `signed_in_client` (`stk.testing`); other test configs subclass `TestingConfig`, never `Config`, because `.env` loads at import.
 - Apps attach tables to core ones by foreign key (`user.id`); core models are fixed. App revisions depend on stk's head, so never merge heads by hand.
 - An app overrides a template or static file by putting one at the same path; `stk/<name>` is the original. Override a block, do not copy the layout. Python is never overridden.
 
@@ -81,11 +82,10 @@ Frontend:
 - Server data JSON `<script>` tags go in `{% block js %}`, never `{% block content %}`: Vue strips scripts inside `#app`.
 - Template expressions cannot see page globals: `app.config.globalProperties.name = value` before mount. The production build fails silently, so look at the rendered page.
 - Vuetify 4 uses MD3 type classes (`text-title-large`, not `text-h6`); MD2 classes do nothing. Icons are Tabler (`ti ti-*`), never MDI.
-- Logout is POST-only (`layoutMixin.logout()`).
 
 Security:
-- stk owns authentication in-process: no third-party auth service unless that is the task. JSON sign-in is `stk.json_auth`; do not write your own.
-- All mutations require CSRF. A sessionless webhook opts out with `@csrf_exempt` from `stk.security` under the route decorator and must authenticate the caller itself (e.g. HMAC).
+- stk owns authentication in-process: no third-party auth service unless that is the task. JSON sign-in is `stk.json_auth`. Never write your own or replace stk's request hooks.
+- All mutations require CSRF. Only a sessionless webhook opts out, with `@csrf_exempt` under the route decorator, and it must authenticate the caller itself (e.g. HMAC).
 - Public password registration stays off by default. OAuth never auto-links emails and still enforces local MFA.
 - Agent browser login (`STK_ENABLE_AGENT_LOGIN`) is development/testing only; startup fails elsewhere.
 - Never commit secrets, databases, reviews, or machine paths: `stk verify` fails on them.
