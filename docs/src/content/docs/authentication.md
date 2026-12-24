@@ -113,6 +113,10 @@ Sign-up is 404 until `SECURITY_REGISTERABLE` is on, which needs `MAIL_SERVER` un
 
 For routes of a different shape, call the functions these use, from `quart_security`: `sign_in`, `verify_second_factor`, `register_account`, and `csrf_token`. [Sign-in with your own routes](/json-api#sign-in-with-your-own-routes) has a full example, including the per-IP limit such routes need. Calling `login_user` yourself skips the second factor and the lockout.
 
+## Deleting users
+
+Deleting a user on the Users page also removes the account's own rows: sign-in records, linked OAuth accounts, passkeys, and anything whose foreign key to `user.id` has `ondelete="CASCADE"`. Audit history, uploaded files, and an app's rows that require a user block it with a 409 and nothing is removed. Switch off **Active** for that user instead, which ends their access and keeps the history. A password change is audit history, so an account that has changed its password can only be deactivated.
+
 ## Sessions and rate limits
 
 `PERMANENT_SESSION_LIFETIME` (3600 seconds) is an idle timeout: a session ends an hour after its last request, and requests extend the sign-in record in the database, and the Redis TTL or cookie with it, at most every five minutes. `SECURITY_SESSION_MAX_AGE` (8 hours) ends a session that long after sign-in or the last password re-entry, however active; set it to a `timedelta`, or `None` for no limit. `stk cleanup-sessions` marks `Session` rows created longer ago than that inactive, even when a password re-entry has kept that session signed in. Cookies default to `Secure`, `HttpOnly`, and `SameSite=Lax`, controlled by `SESSION_COOKIE_SECURE`, `SESSION_COOKIE_HTTPONLY`, and `SESSION_COOKIE_SAMESITE`. Sessions are stored in Redis when `REDIS_URL` is set and the `full` extra is installed, otherwise in the cookie. Each login is recorded with IP and device in the `Session` table. `DISABLE_MULTIPLE_SESSIONS=true` logs out other sessions on every login.

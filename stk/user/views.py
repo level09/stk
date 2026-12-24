@@ -14,11 +14,12 @@ from quart_security import (
     user_logged_out,
 )
 from quart_security.password import hash_password_async
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 
 from stk.security import check_password_policy
 from stk.tasks.models import Job
-from stk.user.models import Activity, Role, Session, User
+from stk.user.models import Activity, Base, OAuth, Role, Session, User
 
 log = logging.getLogger(__name__)
 
@@ -132,17 +133,55 @@ async def api_user_reset_password(id):
         return {"message": "Error resetting password"}, 412
 
 
+async def _clear_references(user):
+    """Delete the rows that go with an account, or return False, deleting nothing,
+    when a row that must outlive it (history, a file, an app's record) names it.
+
+    SQLite does not enforce foreign keys here, so this cannot wait for its error.
+    """
+    owned = []
+    for table in Base.metadata.sorted_tables:
+        for key in table.foreign_keys:
+            if key.column is not User.__table__.c.id:
+                continue
+            rows = key.parent == user.id
+            if (
+                table in (Session.__table__, OAuth.__table__)
+                or key.ondelete == "CASCADE"
+            ):
+                owned.append(delete(table).where(rows))
+            # The ORM clears role links itself, and a nullable reference can go.
+            elif table is not User.roles.property.secondary and not key.parent.nullable:
+                if await g.db_session.scalar(select(key.parent).where(rows).limit(1)):
+                    return False
+    for statement in reversed(owned):
+        await g.db_session.execute(statement)
+    return True
+
+
 @bp_user.route("/api/user/<int:id>", methods=["DELETE"])
 async def api_user_delete(id):
     user = await g.db_session.get(User, id)
     if user is None:
         return {"message": "User not found"}, 404
     user_data = user.to_dict()
+    in_use = (
+        {
+            "message": "This user has history or records that must stay."
+            " Edit the user and switch off Active instead."
+        },
+        409,
+    )
     try:
+        if not await _clear_references(user):
+            return in_use
         await g.db_session.delete(user)
         await Activity.register(current_user.id, "User Delete", user_data)
         await g.db_session.commit()
         return {"message": "User successfully deleted!"}
+    except IntegrityError:
+        await g.db_session.rollback()
+        return in_use
     except Exception:
         await g.db_session.rollback()
         log.exception("Error deleting user")
