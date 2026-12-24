@@ -60,7 +60,7 @@ Frontend:
 - Vuetify 4 uses MD3 type classes (`text-title-large`, not `text-h6`); MD2 classes do nothing. Icons are Tabler (`ti ti-*`), never MDI.
 
 Security:
-- stk owns authentication in-process: no third-party auth service unless that is the task. JSON sign-in is `stk.json_auth`. Never write your own or replace stk's request hooks.
+- stk owns authentication in-process: no third-party auth service unless that is the task. JSON sign-in is `stk.json_auth`, or your routes on its functions (`stk docs json-api`). Never replace stk's request hooks.
 - All mutations require CSRF. Only a sessionless webhook opts out, with `@csrf_exempt` under the route decorator, and it must authenticate the caller itself (e.g. HMAC).
 - Public password registration stays off by default. OAuth never auto-links emails and still enforces local MFA.
 - Agent browser login (`STK_ENABLE_AGENT_LOGIN`) is development/testing only; startup fails elsewhere.

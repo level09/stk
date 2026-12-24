@@ -106,7 +106,7 @@ async def delete_booking(id):
 
 Then create its table: `uv run stk db revision -m "add booking"` and `uv run stk db upgrade`.
 
-A route is public unless something checks the user, so put the check on the blueprint. `@auth_required("session")` works too, but sends a browser's page visit to `/login` instead of answering 401.
+A route is public unless something checks the user, so put the check on the blueprint. `@auth_required("session")` works too, and under `/api/` it answers 401; elsewhere it sends a page visit to `/login`.
 
 ## What stk already does
 
@@ -114,14 +114,91 @@ Leave these to stk. Do not replace or reorder its request hooks.
 
 | | |
 |---|---|
-| Sign-in | `stk.json_auth` serves csrf, signup, login, second factor, logout and me under `/api/auth`: [JSON sign-in](/authentication#json-sign-in). Lockout and 2FA are included. |
+| Sign-in | `stk.json_auth` serves csrf, signup, login, second factor, logout and me under `/api/auth`: [JSON sign-in](/authentication#json-sign-in). Lockout and 2FA are included. For other paths or answers, see [below](#sign-in-with-your-own-routes). |
 | CSRF | Every POST, PUT, PATCH and DELETE needs the session's token in `X-CSRFToken` or `X-CSRF-Token`, or gets a 400. `@csrf_exempt` is only for callers without a session, such as a signed webhook. |
 | Bodies | Under `/api/`, a JSON body is an object, and `await request.json` answers 400 when there is none. Uploads and requests without a body pass. |
 | Errors | `abort(code, description="...")` under `/api/` answers `{"message": "..."}`. 401 and 404 always say `Unauthorized` and `Not Found`; return `{"message": "..."}, 404` for your own text. An unhandled exception rolls back `g.db_session` and answers a 500 without details. |
 | Paging | `page` and `per_page` under `/api/` are integers, `per_page` from 1 to 100, or a 400. |
+| Signed out | stk's own `/api/` routes, and `@auth_required` under `/api/`, answer 401 and never redirect. |
 | Host | With `STK_PUBLIC_URL` set, any other `Host` gets a 400, except on `/health`. |
 
 `current_user` has `id`, `email`, `name`, `roles`, `is_authenticated` and `has_role("admin")`.
+
+## Sign-in with your own routes
+
+When a frontend already expects other paths or answers, write those routes on the functions `stk.json_auth` uses and leave that module out. Lockout, session rotation and the second factor still apply. The per-IP limits do not: they cover stk's own routes only, so the blueprint sets one.
+
+```python
+# myapp/account/views.py
+import stk.extensions as ext
+from quart import Blueprint, abort, current_app, request
+from quart_security import (
+    SignIn,
+    csrf_token,
+    current_user,
+    register_account,
+    sign_in,
+    verify_second_factor,
+)
+from stk.utils.ratelimit import consume_limit
+
+bp = Blueprint("account", __name__, url_prefix="/api/session")
+
+
+@bp.before_request
+async def limit_attempts():
+    key = f"account:{request.remote_addr}"
+    if request.method == "POST" and not await consume_limit(
+        ext.async_session_factory, key, limit=30, seconds=60
+    ):
+        abort(429)
+
+
+async def text(*names):
+    body = await request.json
+    values = [body.get(name) for name in names]
+    if not all(isinstance(value, str) and 0 < len(value) <= 1024 for value in values):
+        abort(400, description=f"Required: {', '.join(names)}")
+    return values
+
+
+def answer(result):
+    if result is SignIn.SIGNED_IN:
+        # Signing in replaced the session, and the CSRF token with it.
+        return {"email": current_user.email, "csrf_token": csrf_token()}
+    # SECOND_FACTOR, INVALID, LOCKED or EXPIRED: nobody is signed in yet.
+    return {"status": result}, 401
+
+
+@bp.get("/csrf")
+async def csrf():
+    return {"csrf_token": csrf_token()}
+
+
+@bp.post("/open")
+async def open_session():
+    return answer(await sign_in(*await text("email", "password")))
+
+
+@bp.post("/code")
+async def code():
+    return answer(await verify_second_factor(*await text("code")))
+
+
+@bp.post("/close")
+async def close():
+    await current_app.extensions["security"].logout_user()
+    return "", 204
+
+
+@bp.post("/register")
+async def register():
+    if errors := await register_account(*await text("email", "password")):
+        return {"message": errors[0]}, 400
+    return {"message": "Sign in to continue"}, 202
+```
+
+`register_account` reports no error when the email is taken, so sign-up does not reveal who has an account. It answers 404 until `SECURITY_REGISTERABLE` is on.
 
 ## Limits
 
@@ -150,7 +227,7 @@ Set these on `Config` in `myapp/settings.py`:
 | `STK_AUTH_ATTEMPT_LIMIT` | `10` sign-in or sign-up POSTs a minute per IP. Users behind one office address share it. |
 | `PERMANENT_SESSION_LIFETIME`, `SECURITY_SESSION_MAX_AGE` | An hour idle, 8 hours in total. |
 
-`.env` is read from the working directory or a parent when stk is imported. A variable that is already set wins over it, and a value written on `Config` wins over both. [Configuration](/configuration) lists every key.
+`.env` is read from the working directory or a parent when stk is imported. A variable that is already set wins over it, and a value written on `Config` wins over both. Where the environment provides every setting, set `PYTHON_DOTENV_DISABLED=1` and no `.env` is read, so there is no need to write settings into code to protect them from one. [Configuration](/configuration) lists every key.
 
 ## Tests
 
@@ -203,7 +280,7 @@ Run `uv run stk test`, then `uv run stk verify`.
 
 ## Production
 
-Set `STK_ENV=production`, `QUART_DEBUG=0`, `SESSION_COOKIE_SECURE=True`, `SECRET_KEY`, `SECURITY_PASSWORD_SALT` and `STK_PUBLIC_URL`, then:
+In the process's environment, not in `.env`, set `PYTHON_DOTENV_DISABLED=1`, `STK_ENV=production`, `QUART_DEBUG=0`, `SESSION_COOKIE_SECURE=True`, `SECRET_KEY`, `SECURITY_PASSWORD_SALT` and `STK_PUBLIC_URL`, then:
 
 ```bash
 uv run stk db upgrade

@@ -111,7 +111,7 @@ A refused sign-in is a 401 with `status` and `message`. `invalid` is a wrong ema
 
 Sign-up is 404 until `SECURITY_REGISTERABLE` is on, which needs `MAIL_SERVER` unless `SECURITY_CONFIRMABLE` is off. It creates the account without signing in, and gives the same answer when the email already has one. Users still enroll in 2FA and passkeys, change their password, and reset it on stk's pages. `STK_JSON_AUTH_PREFIX` moves the routes from `/api/auth`; keep it under `/api/` so errors are JSON.
 
-For routes of a different shape, call the functions these use, from `quart_security`: `sign_in`, `verify_second_factor`, `register_account`, and `csrf_token`. Calling `login_user` yourself skips the second factor and the lockout.
+For routes of a different shape, call the functions these use, from `quart_security`: `sign_in`, `verify_second_factor`, `register_account`, and `csrf_token`. [Sign-in with your own routes](/json-api#sign-in-with-your-own-routes) has a full example, including the per-IP limit such routes need. Calling `login_user` yourself skips the second factor and the lockout.
 
 ## Sessions and rate limits
 

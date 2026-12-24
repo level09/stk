@@ -3,7 +3,7 @@ title: "Configuration"
 description: "Every environment variable stk reads, and the app config values behind them"
 ---
 
-`stk init` writes the app's `.env` from `.env-sample` with fresh secrets. stk's `Config` in `stk/settings.py` reads the variables below; `stk verify` fails if it starts reading one this page does not list. The app's own settings subclass it (`class Config(stk.Config)` in `myapp/settings.py`), read their own variables the same way, and override any default by attribute name.
+`stk init` writes the app's `.env` from `.env-sample` with fresh secrets. stk's `Config` in `stk/settings.py` reads the variables below; `stk verify` fails if it starts reading one this page does not list. The app's own settings subclass it (`class Config(stk.Config)` in `myapp/settings.py`), read their own variables the same way, and override any default by attribute name. `PYTHON_DOTENV_DISABLED=1` in the process's environment stops stk from reading any `.env`.
 
 ## Core
 
