@@ -176,4 +176,4 @@ To add a module of your own, run `uv run stk new <module>`. It writes an extensi
 
 ## Request lifecycle
 
-Each request gets its own database session on `g.db_session`, opened in `before_request` and closed in `after_request` (`stk/app.py`). Extension blueprints share it. CLI code and background tasks have no request, so they open their own session from `stk.extensions.async_session_factory`. See [Models and Queries](/models).
+Each request gets its own database session on `g.db_session`, opened in `before_request` and closed in `after_request` (`stk/app.py`). Extension blueprints share it. It takes a connection from the pool at its first query and gives it back at commit, rollback, or the end of the request. CLI code and background tasks have no request, so they open their own session from `stk.extensions.async_session_factory`. See [Models and Queries](/models).

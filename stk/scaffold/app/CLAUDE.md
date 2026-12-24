@@ -39,6 +39,7 @@ uv run stk test                     # One process per test module
 
 Backend:
 - Async SQLAlchemy, no `db` object. Models inherit `Base` from `stk/extensions.py`. Requests use `g.db_session`; CLI code and tasks use `ext.async_session_factory()`.
+- A second session inside a request (`consume_limit()`, `enqueue()`, `notify()`) goes before its first query or after its commit, or parallel load drains the pool.
 - Every handler is `async def`; every DB call is awaited. Import from `quart` and `quart_security`, never `flask*`.
 - Every relationship uses `lazy="selectin"`. Never read a relationship on a row you just `add()`ed: load it with `await session.get(...)` or a query, or you get `MissingGreenlet`.
 - `User.from_dict()`, `Activity.register()`, `Session.create_session()` and the auth signal handlers are async.

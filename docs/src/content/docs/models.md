@@ -97,6 +97,8 @@ async with ext.async_session_factory() as session:
     posts = (await session.execute(select(Post))).scalars().all()
 ```
 
+Inside a request, a second session needs a second connection. `consume_limit()`, `enqueue()`, and `notify()` or `broadcast()` without `session=` each open one. Call them before the request's first query or after `await g.db_session.commit()`. A handler that queries first and then opens a second session holds one connection while it waits for another, so enough parallel requests leave the pool empty and all fail with `QueuePool limit of size 5 overflow 10 reached`. On SQLite, a request with uncommitted writes also holds the write lock the second session needs.
+
 To see SQL as it runs, raise the engine logger: `logging.getLogger("sqlalchemy.engine").setLevel(logging.INFO)`. To poke at data interactively, use [the shell](/shell).
 
 ## Migrations

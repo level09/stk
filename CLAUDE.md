@@ -43,16 +43,16 @@ Everything runs through `stk` (`uv run stk --help` for the grouped map). It find
 
 ```bash
 uv run stk init <name>              # New app package with fresh secrets
-./setup.sh                          # Working on stk itself: deps and .env
+./setup.sh                          # stk itself: deps and .env
 uv run stk run                      # Dev server at localhost:5000 (--port 5001 on macOS)
 uv run stk db upgrade               # stk's migrations, then the app's
-uv run stk install                  # Create admin user
-uv run stk doctor                   # What is wrong, and the command that fixes it
-uv run stk new <module>             # Extension + migration, ends at a URL
-uv run stk verify --watch           # Re-run affected checks on every save
-uv run stk verify --json            # Lint, sanity, migration drift (exit 0/1)
-uv run stk smoke --json             # Real-browser behavioral check
-uv run stk shell -c "await count(User)"   # One-shot query against the real app
+uv run stk install                  # Create admin
+uv run stk doctor                   # What is wrong, and its fix
+uv run stk new <module>             # Extension + migration
+uv run stk verify --watch           # Re-check on every save
+uv run stk verify --json            # Lint, sanity, migration drift
+uv run stk smoke --json             # Real-browser check
+uv run stk shell -c "await count(User)"   # One-shot query
 uv run stk db revision -m "desc"    # Autogenerate in the app's lineage, then: uv run stk db upgrade
 uv run ruff check --fix . && uv run ruff format .
 uv run stk test                     # One process per test module
@@ -62,6 +62,7 @@ uv run stk test                     # One process per test module
 
 Backend:
 - Async SQLAlchemy, no `db` object. Models inherit `Base` from `stk/extensions.py`. Requests use `g.db_session`; CLI code and tasks use `ext.async_session_factory()`.
+- A second session inside a request (`consume_limit()`, `enqueue()`, `notify()`) goes before its first query or after its commit, or parallel load drains the pool.
 - Every handler is `async def`; every DB call is awaited. Import from `quart` and `quart_security`, never `flask*`.
 - Every relationship uses `lazy="selectin"`. Never read a relationship on a row you just `add()`ed: load it with `await session.get(...)` or a query, or you get `MissingGreenlet`.
 - `User.from_dict()`, `Activity.register()`, `Session.create_session()` and the auth signal handlers are async.

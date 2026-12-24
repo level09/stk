@@ -139,6 +139,10 @@ def register_extensions(app):
 
     async def _open_session():
         g.db_session = user_datastore.session
+        # Loading the user began a transaction, which would keep a connection for
+        # the whole request: a handler that then opens a second session (a rate
+        # limit, a notification) deadlocks the pool under parallel load.
+        await g.db_session.commit()
 
     async def _close_session(response):
         db_session = g.pop("db_session", None)
