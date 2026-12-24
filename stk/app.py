@@ -19,8 +19,7 @@ from quart import (
     url_for,
 )
 from quart import session as quart_session
-from quart_security import Security, SQLAlchemyUserDatastore
-from quart_security.views import _ensure_csrf_token
+from quart_security import Security, SQLAlchemyUserDatastore, csrf_token
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from werkzeug.exceptions import HTTPException, NotFound
 from werkzeug.security import safe_join
@@ -234,7 +233,7 @@ def register_extensions(app):
 
     # CSRF token for POSTs outside quart-security templates (e.g. logout form).
     # Uses the library's own get-or-create so tokens stay in sync.
-    app.jinja_env.globals["csrf_token"] = _ensure_csrf_token
+    app.jinja_env.globals["csrf_token"] = csrf_token
 
     return None
 

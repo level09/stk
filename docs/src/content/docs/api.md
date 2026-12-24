@@ -108,7 +108,7 @@ Another user's row answers 404, the same as a row that does not exist. Lists fil
 
 ## CSRF and webhooks
 
-Every mutation requires a CSRF token, which Axios sends from the shared layout token. A third-party webhook without a session opts out with `@csrf_exempt` from `stk.security`, placed under the route decorator, and must authenticate the caller itself, for example by checking an HMAC signature. See [Authentication](/authentication).
+Every mutation requires a CSRF token, which Axios sends from the shared layout token. A third-party webhook without a session opts out with `@csrf_exempt` from `stk.security`, placed under the route decorator, and must authenticate the caller itself, for example by checking an HMAC signature. See [Authentication](/authentication). To sign users in over JSON, add [`stk.json_auth`](/authentication#json-sign-in).
 
 ## Fetching user-supplied URLs
 

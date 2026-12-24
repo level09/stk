@@ -92,6 +92,27 @@ A browser form sent with a missing or stale token, typically from a page left op
 
 Logout is POST-only. Use `layoutMixin.logout()`; a plain link to `/logout` returns 405.
 
+## JSON sign-in
+
+For an app whose frontend signs in over JSON, add `stk.json_auth` to the extensions: `Stk(__name__, config=Config, extensions=[stk.json_auth, ...])` with `import stk.json_auth`. Its routes run the same code as the HTML pages, so lockout, the second factor, session rotation, sign-in records, and the per-IP limits all apply. It adds no table.
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /api/auth/csrf` | | `{csrf_token}` |
+| `POST /api/auth/signup` | `{email, password, name?}` | `{message}` |
+| `POST /api/auth/login` | `{email, password}` | `{status: "signed_in", user, csrf_token}` or `{status: "second_factor"}` |
+| `POST /api/auth/second-factor` | `{code}`, from the authenticator app or a recovery code | `{status: "signed_in", user, csrf_token}` |
+| `POST /api/auth/logout` | | `{message}` |
+| `GET /api/auth/me` | | `{user}`, or 401 when signed out |
+
+Every POST needs the CSRF token, in the `X-CSRFToken` or `X-CSRF-Token` header. Signing in replaces the session, so use the `csrf_token` from that answer afterwards; after a logout, fetch a new one.
+
+A refused sign-in is a 401 with `status` and `message`. `invalid` is a wrong email, password, or code; a locked account answers a password the same way, so it does not reveal which emails exist. `locked` means too many wrong codes, and `expired` means the password step must be repeated. Bad input is a 400, and too many attempts a 429.
+
+Sign-up is 404 until `SECURITY_REGISTERABLE` is on, which needs `MAIL_SERVER` unless `SECURITY_CONFIRMABLE` is off. It creates the account without signing in, and gives the same answer when the email already has one. Users still enroll in 2FA and passkeys, change their password, and reset it on stk's pages. `STK_JSON_AUTH_PREFIX` moves the routes from `/api/auth`; keep it under `/api/` so errors are JSON.
+
+For routes of a different shape, call the functions these use, from `quart_security`: `sign_in`, `verify_second_factor`, `register_account`, and `csrf_token`. Calling `login_user` yourself skips the second factor and the lockout.
+
 ## Sessions and rate limits
 
 `PERMANENT_SESSION_LIFETIME` (3600 seconds) is an idle timeout: a session ends an hour after its last request, and requests extend the sign-in record in the database, and the Redis TTL or cookie with it, at most every five minutes. `SECURITY_SESSION_MAX_AGE` (8 hours) ends a session that long after sign-in or the last password re-entry, however active; set it to a `timedelta`, or `None` for no limit. `stk cleanup-sessions` marks `Session` rows created longer ago than that inactive, even when a password re-entry has kept that session signed in. Cookies default to `Secure`, `HttpOnly`, and `SameSite=Lax`, controlled by `SESSION_COOKIE_SECURE`, `SESSION_COOKIE_HTTPONLY`, and `SESSION_COOKIE_SAMESITE`. Sessions are stored in Redis when `REDIS_URL` is set and the `full` extra is installed, otherwise in the cookie. Each login is recorded with IP and device in the `Session` table. `DISABLE_MULTIPLE_SESSIONS=true` logs out other sessions on every login.

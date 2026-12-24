@@ -42,10 +42,10 @@ When you change behavior, update its docs page in the same commit. A new runtime
 Everything runs through `stk` (`uv run stk --help` for the grouped map). It finds the app from `[tool.stk] app` in the nearest `pyproject.toml`.
 
 ```bash
-uv run stk init <name>              # New app package with fresh secrets
+uv run stk init <name>              # New app package
 ./setup.sh                          # stk itself: deps and .env
-uv run stk run                      # Dev server at localhost:5000 (--port 5001 on macOS)
-uv run stk db upgrade               # stk's migrations, then the app's
+uv run stk run                      # localhost:5000 (--port 5001 on macOS)
+uv run stk db upgrade               # stk's, then the app's
 uv run stk install                  # Create admin
 uv run stk doctor                   # What is wrong, and its fix
 uv run stk new <module>             # Extension + migration
@@ -84,7 +84,7 @@ Frontend:
 - Logout is POST-only (`layoutMixin.logout()`).
 
 Security:
-- stk owns authentication in-process. Do not swap in a third-party auth service unless that is the task.
+- stk owns authentication in-process: no third-party auth service unless that is the task. JSON sign-in is `stk.json_auth`; do not write your own.
 - All mutations require CSRF. A sessionless webhook opts out with `@csrf_exempt` from `stk.security` under the route decorator and must authenticate the caller itself (e.g. HMAC).
 - Public password registration stays off by default. OAuth never auto-links emails and still enforces local MFA.
 - Agent browser login (`STK_ENABLE_AGENT_LOGIN`) is development/testing only; startup fails elsewhere.

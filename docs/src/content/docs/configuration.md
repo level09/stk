@@ -102,6 +102,7 @@ Some limits are app config only, with no environment variable. Set them on your 
 | `SECURITY_SESSION_MAX_AGE` | `timedelta(hours=8)` | Longest a session lasts after sign-in or the last password re-entry, however active; `None` for no limit. |
 | `SECURITY_FRESHNESS` | `timedelta(minutes=60)` | How recent a sign-in must be to change the password, 2FA, passkeys, or tokens. |
 | `STK_AUTH_ATTEMPT_LIMIT` | `10` | Login attempts per IP per minute. |
+| `STK_JSON_AUTH_PREFIX` | `/api/auth` | Where `stk.json_auth` puts its routes. See [JSON sign-in](/authentication#json-sign-in). |
 | `STK_AUTH_REQUEST_LIMIT` | `120` | Auth requests per IP per minute. |
 | `STK_MCP_REQUEST_LIMIT` | `120` | MCP requests per agent token per minute. |
 | `STK_REQUIRED_IN_PRODUCTION` | `()` | The app's own config keys that must be set when `STK_ENV=production`; startup fails while one is unset, and `stk verify` checks that `.env-sample` lists each. See [Deployment](/deployment#production-requirements). |

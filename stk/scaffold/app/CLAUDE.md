@@ -61,7 +61,7 @@ Frontend:
 - Logout is POST-only (`layoutMixin.logout()`).
 
 Security:
-- stk owns authentication in-process. Do not swap in a third-party auth service unless that is the task.
+- stk owns authentication in-process: no third-party auth service unless that is the task. JSON sign-in is `stk.json_auth`; do not write your own.
 - All mutations require CSRF. A sessionless webhook opts out with `@csrf_exempt` from `stk.security` under the route decorator and must authenticate the caller itself (e.g. HMAC).
 - Public password registration stays off by default. OAuth never auto-links emails and still enforces local MFA.
 - Agent browser login (`STK_ENABLE_AGENT_LOGIN`) is development/testing only; startup fails elsewhere.
