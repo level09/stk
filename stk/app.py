@@ -200,6 +200,7 @@ def register_extensions(app):
     config = app.config
     # Links in auth email come from the public URL, never the Host header.
     config.setdefault("SECURITY_PUBLIC_URL", config.get("STK_PUBLIC_URL"))
+    config.setdefault("SECURITY_API_PREFIX", "/api/")
     if config.get("SECURITY_RECOVERABLE") is None:
         config["SECURITY_RECOVERABLE"] = bool(
             config.get("MAIL_SERVER") and config["SECURITY_PUBLIC_URL"]

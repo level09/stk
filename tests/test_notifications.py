@@ -94,7 +94,7 @@ class NotificationTests(unittest.IsolatedAsyncioTestCase):
     async def test_endpoints_require_login(self):
         client = self.app.test_client()
         for path in ("/api/notifications", "/api/notifications/unread"):
-            self.assertEqual((await client.get(path)).status_code, 302)
+            self.assertEqual((await client.get(path)).status_code, 401)
 
     async def test_link_must_be_same_origin(self):
         for link in (

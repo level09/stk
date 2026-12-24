@@ -1,5 +1,6 @@
 """What the request guard lets through under /api/, once CSRF has passed."""
 
+import contextlib
 import io
 import tempfile
 import unittest
@@ -8,6 +9,7 @@ from quart import Blueprint, request
 from quart.datastructures import FileStorage
 
 import stk.extensions as ext
+from stk import checks
 from stk.app import Stk
 from stk.security import csrf_exempt
 from stk.settings import TestingConfig
@@ -126,6 +128,27 @@ class ApiGuardTests(unittest.IsolatedAsyncioTestCase):
                 response = await self.client.post("/api/json", **kwargs)
                 self.assertEqual(response.status_code, 400)
         self.assertEqual(self.ran, [])
+
+    async def test_signed_out_is_401_under_api_and_a_redirect_elsewhere(self):
+        visitor = self.app.test_client()
+        for accept in ({}, {"Accept": "*/*"}, {"Accept": "text/html"}):
+            response = await visitor.get("/api/users", headers=accept)
+            self.assertEqual(response.status_code, 401)
+            self.assertIn("message", await response.get_json())
+        page = await visitor.get("/dashboard/")
+        self.assertEqual(page.status_code, 302)
+
+    async def test_verify_checks_pass_with_a_public_host(self):
+        self.app.config["STK_PUBLIC_URL"] = "https://app.example.com"
+        for check in (
+            checks.check_http_index,
+            checks.check_auth_redirect,
+            checks.check_api_requires_auth,
+            checks.check_route_auth_is_honest,
+        ):
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                passed = await check(self.app)
+            self.assertTrue(passed, output.getvalue())
 
 
 if __name__ == "__main__":

@@ -1532,7 +1532,7 @@ wheels = [
 
 [[package]]
 name = "quart-security"
-version = "2.7.0"
+version = "2.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
@@ -1552,9 +1552,9 @@ dependencies = [
     { name = "webauthn" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/dd/d0/7ce0efed3520b7ff9dc06a39c0f5e66a28b0420c687f04f53bd5f34884c9/quart_security-2.7.0.tar.gz", hash = "sha256:57ee022773830e1552f66609c05b05df54a6002450441eb991c81b0f90095ec6", size = 50847, upload-time = "2026-12-24T15:37:59.188Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2b/9d/45db6ea03ee84d9f7f452717692bce1f53f2328cd8bbda80d973b6486d86/quart_security-2.8.0.tar.gz", hash = "sha256:2d7a184eec4b7904d0d3e115b853e39d99677668dcb03f3765bdce895110cf64", size = 50992, upload-time = "2026-12-24T17:47:28.636Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/53/64/07f9c1465dc3b70264983012c6b72cbf0a4cc250bfab583af6a1f9de3aac/quart_security-2.7.0-py3-none-any.whl", hash = "sha256:3c77d72d99fdec3d3e760f84707604442df288237f710b48b15594215f3cd809", size = 57558, upload-time = "2026-12-24T15:37:58.052Z" },
+    { url = "https://files.pythonhosted.org/packages/9e/b1/87f8afbeefa4566b2b16bf263c8e44f1e5e6a71d97e733bf10931ba0a3fd/quart_security-2.8.0-py3-none-any.whl", hash = "sha256:45ad4d6266587149e03d72fa02b644de4ae29e24e1d279943842fc1ae27cd219", size = 57664, upload-time = "2026-12-24T17:47:27.468Z" },
 ]
 
 [[package]]
@@ -1928,7 +1928,7 @@ requires-dist = [
     { name = "python-dotenv", specifier = ">=1.2.2" },
     { name = "qrcode", specifier = ">=8.2" },
     { name = "quart", specifier = ">=0.20.0" },
-    { name = "quart-security", specifier = ">=2.7.0,<3" },
+    { name = "quart-security", specifier = ">=2.8.0,<3" },
     { name = "quart-session", specifier = ">=3.0.0" },
     { name = "redis", marker = "extra == 'full'", specifier = ">=7.1.0" },
     { name = "rich", specifier = ">=14.0.0" },
