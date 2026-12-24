@@ -29,10 +29,10 @@ stk is a lean agent-operable SaaS framework. The goal is not to add AI features;
 | Auth, 2FA, passkeys, OAuth, CSRF, rate limits | `docs/src/content/docs/authentication.md` |
 | Renaming the product | `docs/src/content/docs/branding.md` |
 | How agents work in stk | `docs/src/content/docs/ai-coding.md` |
-| Every environment variable and config key | `docs/src/content/docs/configuration.md` |
+| Every env var and config key | `docs/src/content/docs/configuration.md` |
 | Every command and option (generated) | `docs/src/content/docs/cli.md` |
 | Production, Docker, upgrading stk in an app | `docs/src/content/docs/deployment.md` |
-| Production security contract | `SECURITY.md` |
+| Threat model, production rules | `docs/src/content/docs/security.md`, `SECURITY.md` |
 
 3. **Skills** in `.claude/skills/` (mirrored at `.agents/skills/`) hold procedures: `stk-blueprint`, `stk-api`, `stk-migrate`, `stk-deploy`, `stk-verify`, and `stk-lessons` (when a gotcha the docs missed costs you time, log one line in `.stk/lessons.md`).
 

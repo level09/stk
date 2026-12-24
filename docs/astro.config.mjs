@@ -58,7 +58,7 @@ export default defineConfig({
 				{ label: 'Start', items: ['getting-started', 'build-loop', 'shell', 'ai-coding'] },
 				{
 					label: 'Guides',
-					items: ['architecture', 'models', 'json-api', 'api', 'frontend', 'background-work', 'authentication', 'branding'],
+					items: ['architecture', 'models', 'json-api', 'api', 'frontend', 'background-work', 'authentication', 'security', 'branding'],
 				},
 				{ label: 'Reference', items: ['cli', 'configuration'] },
 				{ label: 'Deploy', items: ['deployment'] },
