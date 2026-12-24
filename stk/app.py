@@ -31,6 +31,7 @@ from stk.extensions import session
 from stk.portal.views import portal
 from stk.public.views import index as public_index
 from stk.public.views import public
+from stk.security import StkRequest
 from stk.settings import Config
 from stk.user.forms import ExtendedRegisterForm, OAuthAwareChangePasswordForm
 from stk.user.models import Role, User, WebAuthn
@@ -49,6 +50,8 @@ class Stk(Quart):
     files resolve app first, then each extension's, then stk's. Core templates
     stay reachable as `stk/<name>`, so an override can extend the original.
     """
+
+    request_class = StkRequest
 
     def __init__(self, import_name, *, config=Config, extensions=()):
         super().__init__(

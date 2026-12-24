@@ -4,13 +4,32 @@ import secrets
 from datetime import datetime
 from urllib.parse import urlsplit
 
-from quart import abort, current_app, flash, g, redirect, request, session
+from quart import Request, abort, current_app, flash, g, redirect, request, session
 from quart_security import SecurityState, current_user
 from quart_security.breach import password_is_breached
 from quart_security.password import validate_password
 from sqlalchemy import delete, select
 
 from stk.user.models import Session
+
+
+def _takes_json(request):
+    return request.path.startswith("/api/") and request.method in {
+        "POST",
+        "PUT",
+        "PATCH",
+    }
+
+
+class StkRequest(Request):
+    async def get_json(self, force=False, silent=False, cache=True):
+        """Quart answers None for a body that is not JSON. The guard lets uploads
+        and bodiless requests into /api/, so a handler there that does read JSON
+        gets a 400 here instead of failing on None."""
+        body = await super().get_json(force, silent, cache)
+        if body is None and not silent and _takes_json(self):
+            abort(400, description="Expected a JSON object")
+        return body
 
 
 def csrf_exempt(view):
@@ -41,7 +60,9 @@ def register_security_controls(app):
         )
         if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
             expected = session.get("_csrf_token")
-            supplied = request.headers.get("X-CSRFToken")
+            supplied = request.headers.get("X-CSRFToken") or request.headers.get(
+                "X-CSRF-Token"
+            )
             if not supplied:
                 supplied = (await request.form).get("csrf_token")
             if not supplied:
@@ -70,11 +91,13 @@ def register_security_controls(app):
                 came = urlsplit(request.referrer or "")
                 back = came.path if came.netloc == request.host else request.path
                 return redirect("/" + back.lstrip("/"), 303)
-            if request.path.startswith("/api/") and request.method in {
-                "POST",
-                "PUT",
-                "PATCH",
-            }:
+            # A multipart body is left unread, so the view can set its own size
+            # limit. A form that carried its token is consumed but not empty.
+            if (
+                _takes_json(request)
+                and request.mimetype != "multipart/form-data"
+                and (await request.get_data() or await request.form)
+            ):
                 body = await request.get_json(silent=True)
                 if not isinstance(body, dict) or (
                     "item" in body and not isinstance(body["item"], dict)

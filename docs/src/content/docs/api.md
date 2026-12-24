@@ -67,6 +67,8 @@ async def create_post():
         return {"message": "Error creating post"}, 412
 ```
 
+Under `/api/`, stk checks the body of every POST, PUT, and PATCH before your handler runs: a JSON body must be an object, and its `item`, if present, an object too. Multipart uploads and requests without a body pass through once the CSRF check has. Any other body gets a 400. `await request.json` in such a handler never returns `None`: a request without a JSON body is answered with a 400 there. `get_json(silent=True)` still returns `None`.
+
 Responses are `{"message": ...}`: 400 for invalid input, 404 for a missing row, 412 for a failed write. An unhandled exception reaches stk's global error handler (`stk/app.py`), which rolls back the session and returns JSON for API requests.
 
 ## Protecting endpoints
