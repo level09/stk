@@ -1,5 +1,16 @@
 # Changelog
 
+## v17.29.0 (2026-12-24)
+
+No migration required. A script or test that expects a redirect from a signed-out `/api/` request now gets a 401.
+
+- Signed-in requests no longer hold a database connection from the user lookup while the handler runs. A handler that opened a second session, such as `consume_limit` or `notify`, could exhaust the pool under parallel load and answer 500.
+- Signed-out requests under `/api/` answer 401 JSON instead of redirecting to the login page. A browser that opens such a URL as a page, for example a download link, still goes to login and comes back. stk now requires quart-security 2.8.1.
+- Under `/api/`, stk accepts file uploads and requests without a body, which it refused with a 400, and the token header `X-CSRF-Token` beside `X-CSRFToken`. Both still need a valid CSRF token. `await request.get_json()` there answers 400 when a POST, PUT or PATCH has no JSON body; with `silent=True` it returns `None`.
+- An admin can delete a user who has signed in. Sign-in records and linked OAuth accounts go with the user. Audit history, uploaded files, or an app row that requires the user answer 409, and nothing is removed: switch off Active instead. Deleting failed for anyone who had ever signed in.
+- `stk verify` passes with `STK_PUBLIC_URL` set. It sent its requests to `localhost`, which the host check refused.
+- The new docs page "Build a JSON API app" (`uv run stk docs json-api`) covers sign-in routes, limits, uploads, public endpoints, settings, tests and the production command. `PYTHON_DOTENV_DISABLED=1` in the process's environment stops stk from reading any `.env`.
+
 ## v17.28.0 (2026-12-21)
 
 No migration required.
