@@ -13,6 +13,7 @@ import asyncio
 import contextlib
 import json
 import sys
+from urllib.parse import urlsplit
 
 from stk.cli.base import project_root
 
@@ -344,10 +345,15 @@ def check_static_assets(app):
         assert app.static_file(asset), f"Missing static asset: {asset}"
 
 
+async def _get(app, path, **options):
+    """Anonymous GET at the app's own address: any other host is refused."""
+    host = urlsplit(app.config.get("STK_PUBLIC_URL") or "").netloc or "localhost"
+    return await app.test_client().get(path, headers={"Host": host}, **options)
+
+
 @check("GET /health returns 200")
 async def check_health_endpoint(app):
-    client = app.test_client()
-    response = await client.get("/health")
+    response = await _get(app, "/health")
     assert response.status_code == 200, f"Expected 200, got {response.status_code}"
     data = await response.get_json()
     assert data["status"] == "ok", f"Health status: {data['status']}"
@@ -395,15 +401,13 @@ def check_unique_routes(app):
 @check("GET / answers 200, after any redirects")
 async def check_http_index(app):
     # An app may send / to its sign-in or home page; what it lands on must work.
-    client = app.test_client()
-    response = await client.get("/", follow_redirects=True)
+    response = await _get(app, "/", follow_redirects=True)
     assert response.status_code == 200, f"Expected 200, got {response.status_code}"
 
 
 @check("GET /dashboard/ requires auth")
 async def check_auth_redirect(app):
-    client = app.test_client()
-    response = await client.get("/dashboard/")
+    response = await _get(app, "/dashboard/")
     assert response.status_code in (302, 401), (
         f"Expected 302/401, got {response.status_code}"
     )
@@ -411,11 +415,8 @@ async def check_auth_redirect(app):
 
 @check("GET /api/users requires auth")
 async def check_api_requires_auth(app):
-    client = app.test_client()
-    response = await client.get("/api/users")
-    assert response.status_code in (302, 401), (
-        f"Expected 302/401, got {response.status_code}"
-    )
+    response = await _get(app, "/api/users")
+    assert response.status_code == 401, f"Expected 401, got {response.status_code}"
 
 
 @check("Reported route auth matches real requests")
@@ -427,14 +428,13 @@ async def check_route_auth_is_honest(app):
     """
     from stk.cli.reports import build_routes_report
 
-    client = app.test_client()
     liars = []
     for route in build_routes_report(app):
         if not route["auth"]["required"] or "GET" not in route["methods"]:
             continue
         if route["arguments"] or route["endpoint"].endswith(".static"):
             continue
-        response = await client.get(route["rule"])
+        response = await _get(app, route["rule"])
         location = response.headers.get("Location", "")
         denied = response.status_code in (401, 403) or (
             response.status_code in (301, 302) and "/login" in location
