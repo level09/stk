@@ -48,15 +48,7 @@ def register_rate_limits(app):
             "public.github_login",
             "public.github_callback",
         }
-        json_auth_endpoints = {
-            "json_auth.login",
-            "json_auth.second_factor",
-            "json_auth.signup",
-        }
-        auth = (
-            request.blueprint == "security"
-            or request.endpoint in oauth_endpoints | json_auth_endpoints
-        )
+        auth = request.blueprint == "security" or request.endpoint in oauth_endpoints
         if request.endpoint == "security.logout":
             return
         if not auth:

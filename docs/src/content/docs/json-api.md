@@ -7,7 +7,7 @@ For an app whose frontend talks JSON to stk: a mobile app, a single-page app, an
 
 ## The extension
 
-`uv run stk new booking` writes an admin-only module with a page. For a JSON API, write the package yourself. Three files, then list it in `myapp/app.py` with stk's JSON sign-in: `extensions = [stk.json_auth, booking]`, with `import stk.json_auth` and `from myapp import booking`.
+`uv run stk new booking` writes an admin-only module with a page. For a JSON API, write the package yourself. Three files, then list it in `myapp/app.py` beside the [sign-in routes](#sign-in-routes): `extensions = [account, booking]`, with `from myapp import account, booking`.
 
 ```python
 # myapp/booking/__init__.py
@@ -114,7 +114,7 @@ Leave these to stk. Do not replace or reorder its request hooks.
 
 | | |
 |---|---|
-| Sign-in | `stk.json_auth` serves csrf, signup, login, second factor, logout and me under `/api/auth`: [JSON sign-in](/authentication#json-sign-in). Lockout and 2FA are included. For other paths or answers, see [below](#sign-in-with-your-own-routes). |
+| Sign-in | `sign_in` and its companions in `quart_security` apply lockout, 2FA and session rotation. Call them from [your routes](#sign-in-routes). |
 | CSRF | Every POST, PUT, PATCH and DELETE needs the session's token in `X-CSRFToken` or `X-CSRF-Token`, or gets a 400. `@csrf_exempt` is only for callers without a session, such as a signed webhook. |
 | Bodies | Under `/api/`, a JSON body is an object, and `await request.json` answers 400 when there is none. Uploads and requests without a body pass. |
 | Errors | `abort(code, description="...")` under `/api/` answers `{"message": "..."}`. 401 and 404 always say `Unauthorized` and `Not Found`; return `{"message": "..."}, 404` for your own text. An unhandled exception rolls back `g.db_session` and answers a 500 without details. |
@@ -124,9 +124,9 @@ Leave these to stk. Do not replace or reorder its request hooks.
 
 `current_user` has `id`, `email`, `name`, `roles`, `is_authenticated` and `has_role("admin")`.
 
-## Sign-in with your own routes
+## Sign-in routes
 
-When a frontend already expects other paths or answers, write those routes on the functions `stk.json_auth` uses and leave that module out. Lockout, session rotation and the second factor still apply. The per-IP limits do not: they cover stk's own routes only, so the blueprint sets one.
+Copy this package and change the paths and answers to what your frontend expects. Its `__init__.py` is the same as the one for bookings. Lockout, session rotation and the second factor apply. stk's per-IP limits do not: they cover stk's own routes only, so the blueprint sets one.
 
 ```python
 # myapp/account/views.py

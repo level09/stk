@@ -94,24 +94,9 @@ Logout is POST-only. Use `layoutMixin.logout()`; a plain link to `/logout` retur
 
 ## JSON sign-in
 
-For an app whose frontend signs in over JSON, add `stk.json_auth` to the extensions: `Stk(__name__, config=Config, extensions=[stk.json_auth, ...])` with `import stk.json_auth`. Its routes run the same code as the HTML pages, so lockout, the second factor, session rotation, sign-in records, and the per-IP limits all apply. It adds no table.
+For an app whose frontend signs in over JSON, write the routes on the functions stk's own pages use, from `quart_security`: `sign_in`, `verify_second_factor`, `register_account`, and `csrf_token`. Lockout, the second factor, session rotation, and sign-in records all apply. [Sign-in routes](/json-api#sign-in-routes) has the full code, including the per-IP limit such routes need. Calling `login_user` yourself skips the second factor and the lockout.
 
-| Route | Body | Answer |
-|---|---|---|
-| `GET /api/auth/csrf` | | `{csrf_token}` |
-| `POST /api/auth/signup` | `{email, password, name?}` | `{message}` |
-| `POST /api/auth/login` | `{email, password}` | `{status: "signed_in", user, csrf_token}` or `{status: "second_factor"}` |
-| `POST /api/auth/second-factor` | `{code}`, from the authenticator app or a recovery code | `{status: "signed_in", user, csrf_token}` |
-| `POST /api/auth/logout` | | `{message}` |
-| `GET /api/auth/me` | | `{user}`, or 401 when signed out |
-
-Every POST needs the CSRF token, in the `X-CSRFToken` or `X-CSRF-Token` header. Signing in replaces the session, so use the `csrf_token` from that answer afterwards; after a logout, fetch a new one.
-
-A refused sign-in is a 401 with `status` and `message`. `invalid` is a wrong email, password, or code; a locked account answers a password the same way, so it does not reveal which emails exist. `locked` means too many wrong codes, and `expired` means the password step must be repeated. Bad input is a 400, and too many attempts a 429.
-
-Sign-up is 404 until `SECURITY_REGISTERABLE` is on, which needs `MAIL_SERVER` unless `SECURITY_CONFIRMABLE` is off. It creates the account without signing in, and gives the same answer when the email already has one. Users still enroll in 2FA and passkeys, change their password, and reset it on stk's pages. `STK_JSON_AUTH_PREFIX` moves the routes from `/api/auth`; keep it under `/api/` so errors are JSON.
-
-For routes of a different shape, call the functions these use, from `quart_security`: `sign_in`, `verify_second_factor`, `register_account`, and `csrf_token`. [Sign-in with your own routes](/json-api#sign-in-with-your-own-routes) has a full example, including the per-IP limit such routes need. Calling `login_user` yourself skips the second factor and the lockout.
+Signing in replaces the session, so send its new CSRF token afterwards. Users still enroll in 2FA and passkeys, change their password, and reset it on stk's pages.
 
 ## Deleting users
 
