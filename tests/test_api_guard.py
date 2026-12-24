@@ -129,14 +129,17 @@ class ApiGuardTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(response.status_code, 400)
         self.assertEqual(self.ran, [])
 
-    async def test_signed_out_is_401_under_api_and_a_redirect_elsewhere(self):
+    async def test_signed_out_is_401_under_api_and_a_redirect_for_pages(self):
         visitor = self.app.test_client()
-        for accept in ({}, {"Accept": "*/*"}, {"Accept": "text/html"}):
+        for accept in ({}, {"Accept": "*/*"}, {"Accept": "application/json"}):
             response = await visitor.get("/api/users", headers=accept)
             self.assertEqual(response.status_code, 401)
             self.assertIn("message", await response.get_json())
         page = await visitor.get("/dashboard/")
         self.assertEqual(page.status_code, 302)
+        # A download link opened after the session expired.
+        link = await visitor.get("/api/users", headers={"Accept": "text/html,*/*"})
+        self.assertEqual(link.headers["Location"], "/login?next=/api/users")
 
     async def test_verify_checks_pass_with_a_public_host(self):
         self.app.config["STK_PUBLIC_URL"] = "https://app.example.com"

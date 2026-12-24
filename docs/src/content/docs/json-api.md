@@ -106,7 +106,7 @@ async def delete_booking(id):
 
 Then create its table: `uv run stk db revision -m "add booking"` and `uv run stk db upgrade`.
 
-A route is public unless something checks the user, so put the check on the blueprint. `@auth_required("session")` works too, and under `/api/` it answers 401; elsewhere it sends a page visit to `/login`.
+A route is public unless something checks the user, so put the check on the blueprint. `@auth_required("session")` works too. It answers 401, except that a browser opening the URL as a page, such as a download link, goes to `/login`.
 
 ## What stk already does
 
@@ -119,7 +119,7 @@ Leave these to stk. Do not replace or reorder its request hooks.
 | Bodies | Under `/api/`, a JSON body is an object, and `await request.json` answers 400 when there is none. Uploads and requests without a body pass. |
 | Errors | `abort(code, description="...")` under `/api/` answers `{"message": "..."}`. 401 and 404 always say `Unauthorized` and `Not Found`; return `{"message": "..."}, 404` for your own text. An unhandled exception rolls back `g.db_session` and answers a 500 without details. |
 | Paging | `page` and `per_page` under `/api/` are integers, `per_page` from 1 to 100, or a 400. |
-| Signed out | stk's own `/api/` routes, and `@auth_required` under `/api/`, answer 401 and never redirect. |
+| Signed out | stk's own `/api/` routes, and `@auth_required` under `/api/`, answer 401 to scripts and `fetch`. A browser opening the URL as a page goes to `/login` and comes back. |
 | Host | With `STK_PUBLIC_URL` set, any other `Host` gets a 400, except on `/health`. |
 
 `current_user` has `id`, `email`, `name`, `roles`, `is_authenticated` and `has_role("admin")`.
