@@ -1919,7 +1919,7 @@ asyncio = [
 
 [[package]]
 name = "stkit"
-version = "17.29.0"
+version = "17.30.0"
 source = { editable = "../../" }
 dependencies = [
     { name = "aiosmtplib" },
@@ -1986,7 +1986,7 @@ requires-dist = [
     { name = "pre-commit", marker = "extra == 'dev'" },
     { name = "psycopg2-binary", specifier = ">=2.9.10" },
     { name = "ptpython", marker = "extra == 'dev'", specifier = ">=3.0.30" },
-    { name = "python-dotenv", specifier = ">=1.2.2" },
+    { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "qrcode", specifier = ">=8.2" },
     { name = "quart", specifier = ">=0.20.0" },
     { name = "quart-security", specifier = ">=2.8.1,<3" },

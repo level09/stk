@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v17.30.0 (2026-12-25)
 
 No migration required.
 
