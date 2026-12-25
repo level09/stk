@@ -61,7 +61,7 @@ function configureApp(config) {
 }
 ```
 
-Set both themes. For borders, shadows and corners, replace `static/css/app.css` with your own.
+Set both themes: `background` is the bar and sidebar, `surface` is the page. Corners and lines are variables too, `--radius` (dialogs, menus, the page), `--radius-control` (buttons, fields) and `--line`, set in the same `:root` rule as the fonts. For a different look altogether, replace `static/css/app.css` with your own.
 
 ## Sign-in panel
 

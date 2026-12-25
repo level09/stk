@@ -1,6 +1,5 @@
 /**
- * Layout Styles
- * Vuexy-inspired navigation and layout system
+ * Layout: structure only. Colours come from the theme, the look from app.css, which an app may replace.
  */
 
 :root {
@@ -8,7 +7,7 @@
   --nav-collapsed-width: 84px;
   --navbar-height: 64px;
   --transition-duration: 0.25s;
-  --nav-item-padding: 10px 16px;
+  --nav-item-padding: 8px 12px;
 }
 
 /* ===== Transition Expand Animation ===== */
@@ -23,21 +22,132 @@
   height: 0 !important;
 }
 
-/* ===== Navigation Header ===== */
-.nav-header {
-  display: flex;
-  align-items: center;
-  padding: 12px 16px;
-  height: 56px;
-  gap: 12px;
+/* ===== Page ===== */
+.stk-page {
+  align-self: flex-start;
+  width: 100%;
+  max-width: 1280px;
+  margin-right: auto; /* every heading starts at the same place, narrow pages too */
+  padding: 32px clamp(16px, 3vw, 40px) 48px;
 }
 
-.nav-header .app-title {
+.stk-page-narrow {
+  max-width: 720px;
+}
+
+.stk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 24px;
+}
+
+.stk-head h1 {
+  margin-right: auto;
+  font-size: 1.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.stk-head p {
+  flex-basis: 100%;
+  margin: 0;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.stk-search {
+  flex: 0 1 260px;
+  min-width: 160px;
+}
+
+.stk-section + .stk-section {
+  margin-top: 40px;
+}
+
+.stk-section h2 {
+  margin-bottom: 12px;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+/* A table on the page lines up with the heading. */
+.stk-page > .v-data-table th:first-child,
+.stk-page > .v-data-table tr:not(.v-data-table__tr--mobile) > td:first-child {
+  padding-left: 0;
+}
+
+/* Rows of label, state and action: settings, activity. */
+.stk-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+}
+
+.stk-rows > li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+}
+
+.stk-rows .stk-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.stk-muted {
+  color: rgba(var(--v-theme-on-surface), 0.7);
   font-size: 0.875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  opacity: 0.7;
+}
+
+.stk-state {
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.stk-state::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(var(--v-theme-on-surface), 0.5);
+}
+
+.stk-state-on::before {
+  border-color: rgb(var(--v-theme-success));
+  background: rgb(var(--v-theme-success));
+}
+
+.stk-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.stk-code.stk-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  font-family: ui-monospace, monospace;
+  font-size: 1rem;
+  list-style: none;
+}
+
+.stk-code {
+  overflow: auto;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: rgb(var(--v-theme-surface-light));
+  font-size: 0.8125rem;
 }
 
 /* ===== Navigation Items Container ===== */
@@ -56,7 +166,7 @@
   color: inherit;
   transition: background-color 0.2s, color 0.2s;
   margin: 0 8px;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .nav-link a:hover {
@@ -66,6 +176,7 @@
 .nav-link.active a {
   background-color: rgba(var(--v-theme-primary), 0.16);
   color: rgb(var(--v-theme-primary));
+  font-weight: 600;
 }
 
 .nav-link.active .nav-item-icon {
@@ -80,7 +191,7 @@
   cursor: pointer;
   transition: background-color 0.2s;
   margin: 0 8px;
-  border-radius: 6px;
+  border-radius: 8px;
   user-select: none;
 }
 
@@ -110,11 +221,11 @@
 
 /* ===== Navigation Icons ===== */
 .nav-item-icon {
-  font-size: 22px;
+  font-size: 20px;
   margin-right: 12px;
   opacity: 0.78;
   flex-shrink: 0;
-  width: 22px;
+  width: 20px;
   text-align: center;
 }
 
@@ -140,11 +251,8 @@
 
 /* ===== Section Title ===== */
 .nav-section-title {
-  padding: 24px 16px 8px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  padding: 24px 12px 6px;
+  font-size: 0.8125rem;
   opacity: 0.75; /* 0.6 measured 3.53:1, under WCAG AA 4.5:1 for small text */
   margin: 0 8px;
 }
@@ -182,8 +290,7 @@
 /* ===== Rail/Collapsed Mode ===== */
 .v-navigation-drawer--rail .nav-item-title,
 .v-navigation-drawer--rail .nav-group-arrow,
-.v-navigation-drawer--rail .nav-item-badge,
-.v-navigation-drawer--rail .app-title {
+.v-navigation-drawer--rail .nav-item-badge {
   display: none;
 }
 
@@ -209,18 +316,6 @@
   display: none;
 }
 
-.v-navigation-drawer--rail .nav-header {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 12px 0;
-  width: 100%;
-}
-
-.v-navigation-drawer--rail .nav-header .v-spacer {
-  display: none;
-}
-
 .v-navigation-drawer--rail .nav-items {
   padding: 8px 0;
 }
@@ -229,11 +324,6 @@
 .v-navigation-drawer--rail .nav-group {
   display: flex;
   justify-content: center;
-}
-
-/* ===== Menu Dropdown Cards ===== */
-.v-menu > .v-overlay__content > .v-card {
-  box-shadow: 0 4px 25px 0 rgba(0, 0, 0, 0.1) !important;
 }
 
 /* ===== Notification Styles ===== */
@@ -307,7 +397,7 @@ body.dark-mode .qr-adaptive {
 .flash-message.error { background: #DC2626; }
 .flash-message.warning { background: #EAB308; }
 .flash-message.info { background: #0EA5E9; }
-.flash-message.primary { background: #EA580C; }
+.flash-message.primary { background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); }
 
 .flash-close {
   background: none;

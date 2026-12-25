@@ -1,13 +1,11 @@
-
 {% extends "layout.html" %}
 
-{% block page_title %}Server error{% endblock %}
-
 {% block content %}
-<div class="jumbotron">
-    <div class="text-center">
-        <h1>500</h1>
-        <p>Sorry, something went wrong on our system. Don't panic, we are fixing it! Please try again later.</p>
-    </div>
+<div class="stk-page stk-page-narrow">
+    <header class="stk-head">
+        <h1>Something broke</h1>
+        <p>The server could not finish this request. The error was logged; try again in a moment.</p>
+    </header>
+    <v-btn href="/" size="default" color="primary">Go to the home page</v-btn>
 </div>
 {% endblock %}

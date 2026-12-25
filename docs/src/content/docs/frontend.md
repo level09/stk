@@ -58,6 +58,30 @@ Two things follow for a page component:
 
 The layout shell (app bar, navigation drawer, `v-main`) lives in `layout.html`. Page templates fill `{% block content %}` and never redefine the shell. A page that defines no `{% block js %}` gets the layout's default, which mounts the bare shell; that is how the error pages render: `401.html`, `404.html` and `500.html`, plus `error.html` for every other status, which shows the code and its description. An app overrides one by path, or adds its own `<code>.html`. A page's own `js` block replaces the default, so it must mount `#app` itself.
 
+## Page layout
+
+stk's pages and `stk new` share a few classes from `layout.css`, so a page of yours lines up with them:
+
+```html
+<div class="stk-page">
+    <header class="stk-head">
+        <h1>Invoices</h1>
+        <v-btn size="default" color="primary">Add invoice</v-btn>
+        <p>One optional line under the title.</p>
+    </header>
+    <!-- a table, or rows: -->
+    <ul class="stk-rows">
+        <li>
+            <div class="stk-grow">Reminders <div class="stk-muted">Sent after 14 days</div></div>
+            <span class="stk-state stk-state-on">On</span>
+            <v-btn variant="outlined">Change</v-btn>
+        </li>
+    </ul>
+</div>
+```
+
+`stk-page-narrow` suits forms and settings, `stk-section` spaces a second block under its own `h2`, `stk-code` holds a payload or key. Give a table `:loading` and a `no-data-text` that says what will appear there.
+
 ## Pages written inside the template
 
 stk's own pages, and apps from before `mountPage`, hold their markup in `{% block content %}` and mount Vue over it. That still works, and needs these rules:
@@ -137,7 +161,7 @@ def init_app(app):
     )
 ```
 
-Entries appear in extension order. A group takes `children` instead of `to`, a section title is `{"heading": "..."}`. `role` is a single string, not an array. Optional link fields: `target`, `badge`, `badgeClass`. Hiding an entry is cosmetic; the view itself must check the role. To replace the whole sidebar, override `layout.html`, extend `stk/layout.html`, and fill `{% block navigation %}` with your own `stkNavigation` array. To show only the app's entries, without stk's Dashboard, Account and Administration sections, use `app_navigation()`, which returns `app.navigation`:
+Entries appear in extension order. `match` lists other paths that keep a link highlighted. A group takes `children` instead of `to`, a section title is `{"heading": "..."}`. `role` is a single string, not an array. Optional link fields: `target`, `badge`, `badgeClass`. Hiding an entry is cosmetic; the view itself must check the role. To replace the whole sidebar, override `layout.html`, extend `stk/layout.html`, and fill `{% block navigation %}` with your own `stkNavigation` array. To show only the app's entries, without stk's Dashboard, Account and Administration sections, use `app_navigation()`, which returns `app.navigation`:
 
 ```html
 {% block navigation %}

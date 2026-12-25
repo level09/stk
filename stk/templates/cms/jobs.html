@@ -1,23 +1,24 @@
 {% extends 'layout.html' %}
 {% block content %}
 
-    <v-card class="ma-2 mt-12 w-100 h-100">
-        <v-toolbar>
-            <v-toolbar-title>Jobs</v-toolbar-title>
-            <v-spacer></v-spacer>
-            <v-btn-toggle v-model="status" @update:model-value="refresh({page: 1, itemsPerPage: options.itemsPerPage})" density="compact" variant="outlined" mandatory class="mr-4">
+    <div class="stk-page">
+        <header class="stk-head">
+            <h1>Jobs</h1>
+            <v-btn-toggle v-model="status" @update:model-value="refresh({page: 1, itemsPerPage: options.itemsPerPage})" density="compact" variant="outlined" mandatory>
                 <v-btn value="">All</v-btn>
                 <v-btn value="failed">Failed</v-btn>
                 <v-btn value="queued">Queued</v-btn>
                 <v-btn value="running">Running</v-btn>
             </v-btn-toggle>
-        </v-toolbar>
-        <v-card-text>
+        </header>
 
             <v-data-table-server
                 :headers="headers"
                 :items="items"
                 :items-length="itemsLength"
+                :loading="loading"
+                :no-data-text="status ? `No ${status} jobs` : 'Background work shows up here'"
+                :hide-default-footer="itemsLength <= 25"
                 :page="options.page"
                 :items-per-page="options.itemsPerPage"
                 @update:options="refresh"
@@ -35,9 +36,7 @@
                     </v-btn>
                 </template>
             </v-data-table-server>
-
-        </v-card-text>
-    </v-card>
+    </div>
 
     <v-dialog v-model="detailsDialog" width="800">
         <v-card v-if="detailsDialog" class="pa-4">
@@ -49,10 +48,10 @@
 
             <v-card-text>
                 <div class="text-title-small mb-2">Payload</div>
-                <pre class="pa-4 rounded bg-grey-lighten-4 mb-4"><code>${JSON.stringify(current.payload, null, 2)}</code></pre>
+                <pre class="stk-code mb-4"><code>${JSON.stringify(current.payload, null, 2)}</code></pre>
                 <template v-if="current.last_error">
                     <div class="text-title-small mb-2">Last error</div>
-                    <pre class="pa-4 rounded bg-grey-lighten-4 overflow-auto"><code>${current.last_error}</code></pre>
+                    <pre class="stk-code"><code>${current.last_error}</code></pre>
                 </template>
             </v-card-text>
         </v-card>
@@ -81,7 +80,8 @@
                     snackMessage: "",
                     items: [],
                     itemsLength: 0,
-                    status: "failed",
+                    loading: true,
+                    status: "",
                     options: {
                         page: 1,
                         itemsPerPage: 25
@@ -91,7 +91,6 @@
                     colors: {queued: "info", running: "warning", done: "success", failed: "error"},
 
                     headers: [
-                        {title: 'ID', value: 'id', sortable: false},
                         {title: 'Name', value: 'name', sortable: false},
                         {title: 'Status', value: 'status', sortable: false},
                         {title: 'Attempts', value: 'attempts', sortable: false},
@@ -114,6 +113,7 @@
                         this.options = {...this.options, page: options.page, itemsPerPage: options.itemsPerPage};
                     }
                     const params = {page: this.options.page, per_page: this.options.itemsPerPage, status: this.status || undefined};
+                    this.loading = true;
                     axios.get('/api/jobs', {params})
                         .then(res => {
                             this.items = res.data.items;
@@ -122,7 +122,8 @@
                         .catch(error => {
                             console.error('Error fetching jobs:', error);
                             this.showSnack('Failed to load jobs');
-                        });
+                        })
+                        .finally(() => { this.loading = false; });
                 },
 
                 showDetails(item) {

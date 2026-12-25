@@ -1,16 +1,21 @@
 {% extends 'layout.html' %} {% block css %} {% endblock %}
 {% block content %}
 
-    <v-card class="ma-2 mt-12 w-100 h-100">
-        <v-toolbar>
-            <v-toolbar-title>Users Dashboard</v-toolbar-title>
-            <v-spacer></v-spacer>
-        </v-toolbar>
-        <v-card-text>
+    <div class="stk-page">
+        <header class="stk-head">
+            <h1>Users</h1>
+            <v-btn @click="createItem" size="default" color="primary">
+                <template v-slot:prepend><i class="ti ti-plus"></i></template>
+                Add user
+            </v-btn>
+        </header>
 
             <v-data-table-server 
             :items="items" 
             :items-length="itemsLength"
+            :loading="loading"
+            no-data-text="No users yet"
+            :hide-default-footer="itemsLength <= 25"
             :headers="headers"
             :page="options.page"
             :items-per-page="options.itemsPerPage"
@@ -18,26 +23,21 @@
             hover
             >
 
-                <template v-slot:top>
-                    <v-toolbar class="mb-4" dense elevation="0" color="transparent">
-                        <v-btn class="ml-auto" @click="createItem" size="small" color="primary" variant="elevated">
-                            <template v-slot:prepend><i class="ti ti-plus"></i></template>
-                            Add User
-                        </v-btn>
-                        
-                    </v-toolbar>
+                <template v-slot:item.name="{ item }">
+                    <div class="py-2">
+                        <div class="font-weight-medium">${item.name || item.email}</div>
+                        <div v-if="item.name" class="stk-muted">${item.email}</div>
+                    </div>
                 </template>
                 <template v-slot:item.roles="{ item }">
-                    <v-chip v-for="role in item.roles" :key="role.id" color="primary" class="mr-2">
+                    <v-chip v-for="role in item.roles" :key="role.id" class="mr-1">
                         ${role.name}
                     </v-chip>
 
                 </template>
 
                  <template v-slot:item.active="{ item }">
-                    <v-avatar size="16" v-if="item.active" color="green"></v-avatar>
-                     <v-avatar size="16" v-if="!item.active" color="grey"></v-avatar>
-
+                    <span class="stk-state" :class="{'stk-state-on': item.active}">${item.active ? 'Active' : 'Off'}</span>
                 </template>
 
                 <template v-slot:item.actions="{ item }">
@@ -47,10 +47,7 @@
                 </template>
 
             </v-data-table-server>
-
-
-        </v-card-text>
-    </v-card>
+    </div>
 
 
     <!--Edit Dialog-->
@@ -58,7 +55,7 @@
         <v-form v-if="edialog" @submit.prevent="saveItem">
             <v-card>
                 <v-toolbar>
-                    <v-toolbar-title>User Editor</v-toolbar-title>
+                    <v-toolbar-title>${eitem.id ? 'Edit user' : 'New user'}</v-toolbar-title>
                     <template v-slot:append>
                         <v-btn @click="edialog=false" size="small" icon="ti ti-x" variant="text"></v-btn>
                     </template>
@@ -71,7 +68,7 @@
                     <v-text-field label="Name" v-model="eitem.name"></v-text-field>
                     <v-text-field type="email" v-model="eitem.email" label="Email" required></v-text-field>
 
-                    <v-text-field label="Password" type="password" autocomplete="new-password" v-model="eitem.password" persistent-hint
+                    <v-text-field label="Password" type="password" autocomplete="new-password" v-model="eitem.password" class="mb-4" persistent-hint
                                   :hint="eitem.id ? 'Leave empty to keep the current password' : 'At least {{ config.SECURITY_PASSWORD_LENGTH_MIN }} characters'"></v-text-field>
 
                     <v-select label="Roles"
@@ -84,7 +81,7 @@
                               :items="roles"
                     ></v-select>
 
-                    <v-switch color="primary" label="Active" v-model="eitem.active"></v-switch>
+                    <v-switch color="primary" label="Can sign in" v-model="eitem.active"></v-switch>
 
                 </v-card-text>
 
@@ -103,7 +100,7 @@
         <v-form v-if="resetDialog" @submit.prevent="submitResetPassword">
             <v-card>
                 <v-toolbar>
-                    <v-toolbar-title>Reset Password</v-toolbar-title>
+                    <v-toolbar-title>Reset password</v-toolbar-title>
                     <template v-slot:append>
                         <v-btn @click="resetDialog=false" size="small" icon="ti ti-x" variant="text"></v-btn>
                     </template>
@@ -152,18 +149,17 @@
                     snackMessage: "",
                     items: [],
                     itemsLength: 0,
+                    loading: true,
                     options: {
                         page: 1,
                         itemsPerPage: 25
                     },
 
                     headers: [
-                        {title: 'ID', value: 'id'},
                         {title: 'Name', value: 'name'},
-                        {title: 'Email', value: 'email'},
                         {title: 'Roles', value: 'roles', sortable: false},
-                        {title: 'Active', value: 'active', sortable: false},
-                        {title: 'Actions', value: 'actions', sortable: false}
+                        {title: 'Sign-in', value: 'active', sortable: false},
+                        {title: '', value: 'actions', sortable: false, align: 'end', cellProps: {class: 'text-no-wrap'}}
                     ],
                     edialog: false,
                     eitem: {
@@ -205,6 +201,7 @@
                     }
                     
                     // Make API request with pagination parameters
+                    this.loading = true;
                     axios.get(`/api/users?page=${this.options.page}&per_page=${this.options.itemsPerPage}`)
                         .then(res => {
                             this.items = res.data.items;
@@ -217,7 +214,8 @@
                         .catch(error => {
                             console.error('Error fetching users:', error);
                             this.showSnack('Failed to load users');
-                        });
+                        })
+                        .finally(() => { this.loading = false; });
                 },
                 
                 createItem() {

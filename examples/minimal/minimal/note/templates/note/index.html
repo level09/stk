@@ -1,16 +1,31 @@
 {% extends 'layout.html' %} {% block css %} {% endblock %}
 {% block content %}
 
-    <v-card class="ma-2 mt-12 w-100 h-100">
-        <v-toolbar>
-            <v-toolbar-title>Notes</v-toolbar-title>
-            <v-spacer></v-spacer>
-        </v-toolbar>
-        <v-card-text>
+    <div class="stk-page">
+        <header class="stk-head">
+            <h1>Notes</h1>
+            <v-text-field
+                v-model="search"
+                density="compact"
+                label="Search"
+                prepend-inner-icon="ti ti-search"
+                hide-details
+                single-line
+                class="stk-search"
+                @update:model-value="refresh()"
+            ></v-text-field>
+            <v-btn @click="createItem" size="default" color="primary">
+                <template v-slot:prepend><i class="ti ti-plus"></i></template>
+                Add Note
+            </v-btn>
+        </header>
 
             <v-data-table-server
             :items="items"
             :items-length="itemsLength"
+            :loading="loading"
+            :no-data-text="search ? 'Nothing matches your search' : 'No notes yet'"
+            :hide-default-footer="itemsLength <= 25"
             :headers="headers"
             :page="options.page"
             :items-per-page="options.itemsPerPage"
@@ -18,36 +33,13 @@
             hover
             >
 
-                <template v-slot:top>
-                    <v-toolbar class="mb-4" dense elevation="0" color="transparent">
-                        <v-text-field
-                            v-model="search"
-                            density="compact"
-                            label="Search"
-                            prepend-inner-icon="ti ti-search"
-                            variant="outlined"
-                            hide-details
-                            single-line
-                            class="mr-4"
-                            style="max-width:320px"
-                            @update:model-value="refresh()"
-                        ></v-text-field>
-                        <v-btn class="ml-auto" @click="createItem" size="small" color="primary" variant="elevated">
-                            <template v-slot:prepend><i class="ti ti-plus"></i></template>
-                            Add Note
-                        </v-btn>
-                    </v-toolbar>
-                </template>
-
                 <template v-slot:item.actions="{ item }">
                     <v-btn icon="ti ti-pencil" size="small" variant="text" title="Edit" aria-label="Edit" @click="editItem(item)"></v-btn>
                     <v-btn icon="ti ti-trash" size="small" variant="text" title="Delete" aria-label="Delete" @click="deleteItem(item)"></v-btn>
                 </template>
 
             </v-data-table-server>
-
-        </v-card-text>
-    </v-card>
+    </div>
 
 
     <!--Edit Dialog-->
@@ -97,15 +89,15 @@
                     search: "",
                     items: [],
                     itemsLength: 0,
+                    loading: true,
                     options: {
                         page: 1,
                         itemsPerPage: 25
                     },
                     headers: [
-                        {title: 'ID', value: 'id'},
                         {title: 'Name', value: 'name'},
                         {title: 'Description', value: 'description'},
-                        {title: 'Actions', value: 'actions', sortable: false}
+                        {title: '', value: 'actions', sortable: false, align: 'end', cellProps: {class: 'text-no-wrap'}}
                     ],
                     edialog: false,
                     eitem: {id: "", name: "", description: ""},
@@ -137,6 +129,7 @@
                             itemsPerPage: options.itemsPerPage
                         };
                     }
+                    this.loading = true;
                     axios.get(`/api/notes?page=${this.options.page}&per_page=${this.options.itemsPerPage}&search=${this.search}`)
                         .then(res => {
                             this.items = res.data.items;
@@ -146,7 +139,8 @@
                         .catch(error => {
                             console.error('Error fetching notes:', error);
                             this.showSnack('Failed to load notes');
-                        });
+                        })
+                        .finally(() => { this.loading = false; });
                 },
 
                 createItem() {

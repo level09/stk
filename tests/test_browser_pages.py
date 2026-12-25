@@ -188,7 +188,7 @@ class AddUserTest(ServedApp):
         self.create_admin("admin@example.com", password)
         self.sign_in("admin@example.com", password)
         self.page.goto("/users/")
-        self.page.get_by_role("button", name="Add User").click()
+        self.page.get_by_role("button", name="Add user").click()
         dialog = self.page.get_by_role("dialog")
         dialog.get_by_label("Email").fill("new@example.com")
         dialog.get_by_label("Password").fill(password)

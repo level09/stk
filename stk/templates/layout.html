@@ -28,7 +28,7 @@
     <v-layout class="rounded rounded-md">
         {% block app_bar %}
         <!-- App Bar -->
-        <v-app-bar color="surface" density="comfortable" elevation="1">
+        <v-app-bar density="comfortable" flat>
             {% if current_user.is_authenticated and self.sidebar()|trim %}
             <v-btn icon variant="text" @click="drawer = !drawer" class="d-md-none">
                 <i class="ti ti-menu-2" style="font-size: 24px;"></i>
@@ -86,17 +86,9 @@
 
                     <v-list density="compact">
                         {% block user_menu %}
-                        <v-list-item href="/dashboard">
-                            <template v-slot:prepend><i class="ti ti-layout-dashboard mr-3" style="font-size: 18px;"></i></template>
-                            <v-list-item-title>My Account</v-list-item-title>
-                        </v-list-item>
-                        <v-list-item href="/change">
-                            <template v-slot:prepend><i class="ti ti-key mr-3" style="font-size: 18px;"></i></template>
-                            <v-list-item-title>Change Password</v-list-item-title>
-                        </v-list-item>
                         <v-list-item href="/tf-setup">
                             <template v-slot:prepend><i class="ti ti-shield-lock mr-3" style="font-size: 18px;"></i></template>
-                            <v-list-item-title>Two-Factor Auth</v-list-item-title>
+                            <v-list-item-title>Security</v-list-item-title>
                         </v-list-item>
                         {% endblock %}
                     </v-list>
@@ -104,9 +96,9 @@
                     <v-divider></v-divider>
 
                     <v-list density="compact">
-                        <v-list-item @click="logout" base-color="error">
+                        <v-list-item @click="logout">
                             <template v-slot:prepend><i class="ti ti-logout mr-3" style="font-size: 18px;"></i></template>
-                            <v-list-item-title>Logout</v-list-item-title>
+                            <v-list-item-title>Log out</v-list-item-title>
                         </v-list-item>
                     </v-list>
                 </v-card>
@@ -119,25 +111,7 @@
         {% block sidebar %}
         {% if current_user.is_authenticated %}
         <!-- Navigation Drawer (authenticated users only) -->
-        <v-navigation-drawer v-model="drawer" :rail="isNavCollapsed" :rail-width="68" width="260">
-            <!-- Nav Header -->
-            <div class="nav-header">
-                <span v-show="!isNavCollapsed" class="app-title">Navigation</span>
-                <v-spacer></v-spacer>
-                <v-btn
-                    v-show="!isMobile"
-                    icon
-                    variant="text"
-                    size="small"
-                    @click="toggleNavCollapse"
-                    :title="isNavCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'"
-                >
-                    <i :class="isNavCollapsed ? 'ti ti-layout-sidebar-right' : 'ti ti-layout-sidebar-left-collapse'" style="font-size: 20px;"></i>
-                </v-btn>
-            </div>
-
-            <v-divider></v-divider>
-
+        <v-navigation-drawer v-model="drawer" :rail="isNavCollapsed" :rail-width="64" width="236">
             <!-- Navigation Items -->
             <ul class="nav-items" style="overflow-y: auto; flex: 1;">
                 <component
@@ -147,6 +121,20 @@
                     :item="item"
                 />
             </ul>
+            <template v-slot:append>
+                <div v-if="!isMobile" class="pa-3">
+                    <v-btn
+                        icon
+                        variant="text"
+                        size="small"
+                        @click="toggleNavCollapse"
+                        :title="isNavCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+                        :aria-label="isNavCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+                    >
+                        <i :class="isNavCollapsed ? 'ti ti-layout-sidebar-left-expand' : 'ti ti-layout-sidebar-left-collapse'" style="font-size: 20px;"></i>
+                    </v-btn>
+                </div>
+            </template>
         </v-navigation-drawer>
         {% endif %}
         {% endblock %}

@@ -13,218 +13,152 @@ html, body {
     height: 100%;
 }
 
-/* ===== Typography ===== */
-/* An app sets its own typeface by redefining these two in its _head.html. */
+/* ===== Tokens ===== */
+/* An app restyles stk by redefining these in its _head.html, and its colours in configureApp. */
 :root {
     --font-body: system-ui, sans-serif;
     --font-heading: var(--font-body);
+    --radius: 12px;          /* the page, dialogs, menus */
+    --radius-control: 8px;   /* buttons, fields, rows */
+    --line: rgba(var(--v-theme-on-surface), 0.12);
 }
 
-.brand-name {
-    color: rgb(var(--v-theme-on-surface));
-    font-family: var(--font-heading);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-}
-
+/* ===== Typography ===== */
 body,
 .v-application {
     font-family: var(--font-body) !important;
 }
 
+h1, h2,
+.brand-name,
 .v-toolbar-title,
 .v-card-title,
 .text-display-large, .text-display-medium, .text-display-small,
-.text-headline-large, .text-headline-medium, .text-headline-small,
-.text-title-large, .text-title-medium, .text-title-small,
-.font-weight-bold,
-.v-list-item-title {
+.text-headline-large, .text-headline-medium, .text-headline-small {
     font-family: var(--font-heading) !important;
     letter-spacing: -0.02em !important;
 }
 
-.v-toolbar-title {
-    text-transform: uppercase;
-    font-weight: 800 !important;
+.brand-name {
+    color: rgb(var(--v-theme-on-surface));
+    font-weight: 700;
 }
 
-.v-btn {
-    font-family: var(--font-heading) !important;
-    text-transform: uppercase !important;
-    font-weight: 700 !important;
-    letter-spacing: 0 !important;
+.v-toolbar-title,
+.v-card-title {
+    font-weight: 650;
 }
 
-.v-data-table th,
-.v-chip,
-.v-label,
-.text-body-small, .text-label-small,
-.v-field__input,
-.v-pagination {
-    font-family: var(--font-body) !important;
-}
-
-/* ===== Brutalist Cards ===== */
-.v-card {
-    border: 2px solid #1a1a1a !important;
-    transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
-}
-
-.v-theme--dark .v-card {
-    border-color: rgba(255, 255, 255, 0.15) !important;
-}
-
-.v-card > .v-toolbar {
-    border-bottom: 2px solid #1a1a1a;
-}
-
-.v-theme--dark .v-card > .v-toolbar {
-    border-bottom-color: rgba(255, 255, 255, 0.15);
-}
-
-/* ===== Brutalist Buttons ===== */
-.v-btn--variant-elevated.v-btn--color-primary,
-.v-btn--variant-elevated.bg-primary {
-    border: 2px solid #1a1a1a;
-    box-shadow: 3px 3px 0 0 rgba(0,0,0,1) !important;
-}
-
-.v-btn--variant-elevated.v-btn--color-primary:hover,
-.v-btn--variant-elevated.bg-primary:hover {
-    transform: translate(-1px, -1px);
-    box-shadow: 4px 4px 0 0 rgba(0,0,0,1) !important;
-}
-
-.v-btn--variant-elevated.v-btn--color-primary:active,
-.v-btn--variant-elevated.bg-primary:active {
-    transform: translate(1px, 1px);
-    box-shadow: 1px 1px 0 0 rgba(0,0,0,1) !important;
-}
-
-.v-theme--dark .v-btn--variant-elevated.v-btn--color-primary,
-.v-theme--dark .v-btn--variant-elevated.bg-primary {
-    border-color: rgba(255, 255, 255, 0.3);
-    box-shadow: 3px 3px 0 0 rgba(255,255,255,0.15) !important;
-}
-
-.v-btn--variant-tonal,
-.v-btn--variant-outlined {
-    border: 2px solid #1a1a1a !important;
-    box-shadow: 2px 2px 0 0 rgba(0,0,0,1);
-}
-
-.v-theme--dark .v-btn--variant-tonal,
-.v-theme--dark .v-btn--variant-outlined {
-    border-color: rgba(255, 255, 255, 0.2) !important;
-    box-shadow: 2px 2px 0 0 rgba(255,255,255,0.1);
-}
-
-/* ===== Inputs ===== */
-.v-field--variant-outlined .v-field__outline {
-    --v-field-border-width: 2px;
-}
-
-.v-field--focused {
-    box-shadow: 3px 3px 0 0 rgba(0, 0, 0, 0.2) !important;
-}
-
-.v-field--focused .v-field__outline {
-    --v-field-border-opacity: 1;
-}
-
-/* ===== Data Table ===== */
-.v-data-table th {
-    font-weight: 700 !important;
-    text-transform: uppercase;
-    font-size: 0.7rem !important;
-    letter-spacing: 0.08em;
-    border-bottom: 2px solid #1a1a1a !important;
-}
-
-.v-theme--dark .v-data-table th {
-    border-bottom-color: rgba(255, 255, 255, 0.15) !important;
-}
-
-.v-data-table tbody tr:hover {
-    background-color: rgba(0, 0, 0, 0.04) !important;
-}
-
-/* ===== Chips ===== */
-.v-chip {
-    font-weight: 600 !important;
-    text-transform: uppercase;
-    font-size: 0.7rem !important;
-    letter-spacing: 0.04em;
-}
-
-/* ===== Dialogs ===== */
-.v-overlay__content > .v-card {
-    border: 3px solid #1a1a1a !important;
-    box-shadow: 8px 8px 0 0 rgba(0,0,0,1) !important;
-}
-
-.v-theme--dark .v-overlay__content > .v-card {
-    border-color: rgba(255, 255, 255, 0.2) !important;
-    box-shadow: 8px 8px 0 0 rgba(255,255,255,0.08) !important;
-}
-
-/* ===== Snackbar ===== */
-.v-snackbar__wrapper {
-    border: 2px solid #1a1a1a !important;
-    border-radius: 0 !important;
-    box-shadow: 4px 4px 0 0 rgba(0,0,0,1) !important;
-}
-
-/* ===== App Bar ===== */
-.v-app-bar {
-    border-bottom: 3px solid #1a1a1a !important;
-}
-
-.v-theme--dark .v-app-bar {
-    border-bottom-color: rgba(255, 255, 255, 0.12) !important;
-}
-
-/* ===== Navigation Drawer ===== */
+/* ===== Ground and sheet ===== */
+/* The bar and sidebar are the ground, the page is one sheet on it. */
+.v-app-bar.v-toolbar,
 .v-navigation-drawer {
-    border-right: 2px solid #1a1a1a !important;
+    background: rgb(var(--v-theme-background));
+    border: 0;
+    box-shadow: none;
 }
 
-.v-theme--dark .v-navigation-drawer {
-    border-right-color: rgba(255, 255, 255, 0.1) !important;
+.v-main {
+    isolation: isolate; /* keeps the sheet above this background and under the content */
+    background: rgb(var(--v-theme-background));
 }
 
-.nav-header .app-title {
-    font-family: var(--font-heading);
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: -0.02em;
+.v-main::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset: var(--v-layout-top, 0) 0 0 var(--v-layout-left, 0);
+    background: rgb(var(--v-theme-surface));
+    border: solid var(--line);
+    border-width: 1px 0 0 1px;
+    border-top-left-radius: var(--radius);
 }
 
-.v-navigation-drawer .nav-items .nav-section-title {
-    font-family: var(--font-body);
-    font-size: 0.65rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+@media (max-width: 959px) {
+    .v-main::before {
+        border-left-width: 0;
+        border-top-left-radius: 0;
+    }
 }
 
-/* ===== Scrollbars ===== */
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+.nav-link.active a {
+    background-color: rgb(var(--v-theme-surface));
 }
 
-::-webkit-scrollbar-track {
+/* ===== Cards, dialogs, menus ===== */
+.v-card {
+    border-radius: var(--radius);
+}
+
+.v-main .v-card,
+.auth-card {
+    border: 1px solid var(--line);
+}
+
+.v-main .v-card > .v-toolbar {
     background: transparent;
 }
 
-::-webkit-scrollbar-thumb {
-    background-color: rgba(0, 0, 0, 0.15);
-    border-radius: 0;
+.v-dialog > .v-overlay__content > .v-card,
+.v-dialog > .v-overlay__content > form > .v-card,
+.v-menu > .v-overlay__content > .v-card,
+.v-menu > .v-overlay__content > .v-list {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 16px 48px -12px rgba(0, 0, 0, 0.28) !important;
 }
 
-::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(0, 0, 0, 0.25);
+.v-dialog .v-card > .v-toolbar {
+    background: transparent;
+}
+
+.v-dialog .v-card-actions {
+    padding: 0 24px 20px;
+}
+
+/* ===== Buttons ===== */
+.v-btn {
+    border-radius: var(--radius-control);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.v-btn--icon {
+    border-radius: var(--radius-control);
+}
+
+.v-btn--variant-elevated {
+    box-shadow: none;
+}
+
+.v-btn--variant-outlined {
+    border-color: rgba(var(--v-theme-on-surface), 0.24);
+}
+
+/* ===== Inputs ===== */
+.v-field {
+    border-radius: var(--radius-control);
+}
+
+/* ===== Tables ===== */
+.v-table {
+    background: transparent;
+}
+
+.v-data-table th {
+    color: rgba(var(--v-theme-on-surface), 0.7);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.v-chip {
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+.v-snackbar__wrapper {
+    border-radius: var(--radius-control);
 }
 
 /* ===== Links ===== */
@@ -234,9 +168,13 @@ body,
    is replaced by this one. */
 a:not(.v-btn, .v-list-item, .v-tab, .v-chip) {
     color: rgb(var(--v-theme-primary));
-    transition: opacity 0.15s;
 }
 
-a:not(.v-btn, .v-list-item, .v-tab, .v-chip):hover {
-    opacity: 0.8;
+:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: 2px;
+}
+
+.v-field :focus-visible {
+    outline: none;
 }

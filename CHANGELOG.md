@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+No migration required. Apps with their own `static/css/app.css` keep their look, but get the new sidebar entries and page layouts. An app that overrides `dashboard.html` and reads `stats` must count for itself: the page now gets `attention`, `activity` and `is_admin`.
+
+- stk's screens have a new look: one page on a quiet ground, thin lines, sentence case, and buttons, fields and dialogs that match. The heavy black borders, hard shadows and capitals are gone. `--radius`, `--radius-control` and `--line` restyle it beside the font variables.
+- The dashboard shows what needs you (jobs that failed this week, an account protected by a password only, missing recovery codes) and the latest activity: everyone's for an admin, your own otherwise. The user, role and log counts, the profile card and the links that repeated the sidebar are gone.
+- One Security page lists password, authenticator app, passkeys and recovery codes. The sidebar has one entry for them instead of three, and Users and Roles are no longer hidden in a group. Members no longer see an empty Administration heading.
+- Tables stack into labelled rows on a phone, say "Loading" until the first rows arrive, say what belongs there when empty, and show the pager only past 25 rows. Jobs opens on all jobs instead of failed ones.
+- Error pages say what happened and link home. They showed a bare number.
+- `stk new` pages use the same layout, documented under "Page layout" in the frontend docs.
+
 ## v17.30.0 (2026-12-25)
 
 No migration required. An app that uses stk's `static/css/app.css` and loads its own fonts in `_head.html` names them in `--font-body` and `--font-heading`. Your own `favicon.ico` and `auth-bg.webp` still show. `static/img/stk.svg` is removed.

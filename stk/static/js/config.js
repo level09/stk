@@ -97,25 +97,22 @@ const config = {
                 rounded: 'sm'
             },
             VCard: {
-                elevation: 0,
-                rounded: 0
+                elevation: 0
             },
             VMenu: {
                 offset: 10
             },
             VBtn: {
                 variant: 'elevated',
-                size: 'small',
-                rounded: 0
-            },
-            VDialog: {
-                rounded: 0
+                size: 'small'
             },
             VToolbar: {
                 elevation: 0
             },
             VDataTableServer: {
                 itemsPerPage: 25,
+                mobile: null,  // rows stack on a phone
+                mobileBreakpoint: 'sm',
                 itemsPerPageOptions: [25, 50, 100]
             }
         },
@@ -125,33 +122,35 @@ const config = {
                 light: {
                     dark: false,
                     colors: {
-                        primary: '#1a1a1a',
+                        primary: '#1b2420',
                         secondary: '#555555',
                         accent: '#333333',
                         error: '#b91c1c',
-                        info: '#1a1a1a',
+                        info: '#1b2420',
                         success: '#166534',
                         warning: '#a16207',
-                        background: '#fafafa',
-                        surface: '#fafafa',
-                        'surface-light': '#f0f0f0',
-                        'on-surface': '#1a1a1a',
+                        background: '#eef1ef',
+                        surface: '#ffffff',
+                        'surface-light': '#f5f7f6',
+                        'on-background': '#1b2420',
+                        'on-surface': '#1b2420',
                     }
                 },
                 dark: {
                     dark: true,
                     colors: {
-                        primary: '#e5e5e5',
+                        primary: '#e7eae8',
                         secondary: '#a3a3a3',
                         accent: '#d4d4d4',
                         error: '#fca5a5',
-                        info: '#e5e5e5',
+                        info: '#e7eae8',
                         success: '#86efac',
                         warning: '#fde047',
-                        background: '#0a0a0a',
-                        surface: '#141414',
-                        'surface-light': '#262626',
-                        'on-surface': '#e5e5e5',
+                        background: '#121413',
+                        surface: '#1b1e1d',
+                        'surface-light': '#282c2a',
+                        'on-background': '#e7eae8',
+                        'on-surface': '#e7eae8',
                     }
                 }
             }

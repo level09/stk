@@ -283,26 +283,7 @@ async def api_activities():
     )
     total = count_result.scalar()
 
-    result = await g.db_session.execute(
-        select(Activity, User)
-        .outerjoin(User, Activity.user_id == User.id)
-        .order_by(Activity.created_at.desc())
-        .offset((page - 1) * per_page)
-        .limit(per_page)
-    )
-
-    items = []
-    for activity, user in result.all():
-        items.append(
-            {
-                "id": activity.id,
-                "user": user.display_name if user else f"User ID: {activity.user_id}",
-                "action": activity.action,
-                "data": activity.data,
-                "created_at": activity.created_at.strftime("%Y-%m-%d %H:%M:%S"),
-            }
-        )
-
+    items = await Activity.recent(per_page, (page - 1) * per_page)
     response_data = {"items": items, "total": total, "perPage": per_page}
     return Response(json.dumps(response_data), content_type="application/json")
 

@@ -249,6 +249,28 @@ class Activity(Base):
         g.db_session.add(activity)
         return activity
 
+    @classmethod
+    async def recent(cls, limit, offset=0, user_id=None):
+        """The newest entries as dicts, everyone's or one user's."""
+        query = select(cls, User).outerjoin(User, cls.user_id == User.id)
+        if user_id is not None:
+            query = query.where(cls.user_id == user_id)
+        result = await g.db_session.execute(
+            query.order_by(cls.created_at.desc(), cls.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        return [
+            {
+                "id": entry.id,
+                "user": user.display_name if user else f"User ID: {entry.user_id}",
+                "action": entry.action,
+                "data": entry.data,
+                "created_at": entry.created_at.strftime("%Y-%m-%d %H:%M:%S"),
+            }
+            for entry, user in result.all()
+        ]
+
 
 class Session(Base):
     __tablename__ = "user_sessions"

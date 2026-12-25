@@ -3,17 +3,18 @@
 {% endblock %}
 {% block content %}
 
-    <v-card class="ma-2 mt-12 w-100 h-100">
-        <v-toolbar>
-            <v-toolbar-title>Activity Logs</v-toolbar-title>
-            <v-spacer></v-spacer>
-        </v-toolbar>
-        <v-card-text>
+    <div class="stk-page">
+        <header class="stk-head">
+            <h1>Activity</h1>
+        </header>
 
             <v-data-table-server
                 :headers="headers"
                 :items="items"
                 :items-length="itemsLength"
+                :loading="loading"
+                no-data-text="Changes people make in the app show up here"
+                :hide-default-footer="itemsLength <= 25"
                 :page="options.page"
                 :items-per-page="options.itemsPerPage"
                 @update:options="refresh"
@@ -22,7 +23,7 @@
                 hover
             >
                 <template v-slot:item.data="{ item }">
-                    <div class="text-truncate" style="max-width: 420px">${summary(item.data)}</div>
+                    <div class="text-truncate" style="max-width: min(420px, 50vw)">${summary(item.data)}</div>
                 </template>
 
                 <template v-slot:expanded-row="{ columns, item }">
@@ -49,9 +50,7 @@
                     </tr>
                 </template>
             </v-data-table-server>
-
-        </v-card-text>
-    </v-card>
+    </div>
 
     <v-snackbar size="small" class="d-flex" v-model="snackBar" rounded="pill" elevation="25">
         ${snackMessage}
@@ -61,6 +60,7 @@
     </v-snackbar>
 
 {% endblock %} {% block js %}
+    <script src="{{ url_for('static', filename='js/activity.js') }}"></script>
 
     <script>
         const {createApp} = Vue;
@@ -76,15 +76,15 @@
                     snackMessage: "",
                     items: [],
                     itemsLength: 0,
+                    loading: true,
                     options: {
                         page: 1,
                         itemsPerPage: 25
                     },
                     headers: [
-                        {title: 'ID', value: 'id', sortable: true},
-                        {title: 'User', value: 'user', sortable: true},
-                        {title: 'Action', value: 'action', sortable: true, cellProps: {class: 'text-no-wrap'}},
-                        {title: 'Date', value: 'created_at', sortable: true, cellProps: {class: 'text-no-wrap'}},
+                        {title: 'User', value: 'user', sortable: false},
+                        {title: 'Action', value: 'action', sortable: false, cellProps: {class: 'text-no-wrap'}},
+                        {title: 'Date', value: 'created_at', sortable: false, cellProps: {class: 'text-no-wrap'}},
                         {title: 'Details', value: 'data', sortable: false}
                     ]
                 };
@@ -113,6 +113,7 @@
                     }
                     
                     // Make API request with pagination parameters
+                    this.loading = true;
                     axios.get(`/api/activities?page=${this.options.page}&per_page=${this.options.itemsPerPage}`)
                         .then(res => {
                             this.items = res.data.items;
@@ -125,50 +126,11 @@
                         .catch(error => {
                             console.error('Error fetching activities:', error);
                             this.showSnack('Failed to load activities');
-                        });
+                        })
+                        .finally(() => { this.loading = false; });
                 },
 
-                // An update is logged as {old, new}; anything else is one record or a few named values.
-                details(data) {
-                    const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-                    if (data === null || data === undefined) return {changed: false, rows: []};
-                    if (!isRecord(data)) return {changed: false, rows: [{label: 'Value', value: this.show(data)}]};
-
-                    const label = key => (key.charAt(0).toUpperCase() + key.slice(1)).replaceAll('_', ' ');
-                    const automatic = ['id', 'created_at', 'updated_at'];
-                    if (isRecord(data.old) && isRecord(data.new)) {
-                        const keys = Object.keys({...data.old, ...data.new}).filter(key =>
-                            !automatic.includes(key) && JSON.stringify(data.old[key]) !== JSON.stringify(data.new[key]));
-                        return {changed: true, rows: keys.map(key => (
-                            {label: label(key), before: this.show(data.old[key]), value: this.show(data.new[key])}))};
-                    }
-                    const filled = Object.keys(data).filter(key => this.show(data[key]) !== 'none');
-                    const keys = filled.filter(key => !automatic.includes(key));
-                    return {changed: false, rows: (keys.length ? keys : filled).map(key => (
-                        {label: label(key), value: this.show(data[key])}))};
-                },
-
-                show(value) {
-                    if (value === null || value === undefined || value === '') return 'none';
-                    if (typeof value === 'boolean') return value ? 'yes' : 'no';
-                    if (Array.isArray(value)) return value.map(this.show).join(', ') || 'none';
-                    if (typeof value === 'object') return String(value.name ?? JSON.stringify(value));
-                    return String(value).replace(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d).*$/, '$1 $2');
-                },
-
-                summary(data) {
-                    const {changed, rows} = this.details(data);
-                    const record = (changed ? data.old : data) ?? {};
-                    const key = ['name', 'title', 'email'].find(key => record[key]);
-                    const subject = key && this.show(record[key]);
-                    if (!changed && subject) return subject;
-                    const parts = rows.slice(0, 2).map(row =>
-                        changed ? `${row.label}: ${row.before} → ${row.value}` : `${row.label}: ${row.value}`);
-                    if (rows.length > 2) parts.push(`${rows.length - 2} more`);
-                    if (changed && !rows.length) parts.push('no changes');
-                    if (changed && subject && data.new[key] === record[key]) parts.unshift(subject);
-                    return parts.join(' · ');
-                },
+                ...stkActivity,
 
                 copyJson(data) {
                     navigator.clipboard.writeText(JSON.stringify(data, null, 2))

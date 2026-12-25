@@ -134,7 +134,7 @@ class CompositionTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("ti-menu-2", full)
         self.assertNotIn("<v-navigation-drawer", bar)
         self.assertNotIn("ti-menu-2", bar)  # no drawer to open
-        self.assertLess(bar.index('href="/kyc/"'), bar.index("Change Password"))
+        self.assertLess(bar.index('href="/kyc/"'), bar.index('href="/tf-setup"'))
         self.assertIn("<theme-switcher>", bar)
 
     async def test_app_shell_replaces_bar_main_and_script_but_keeps_stk_plumbing(self):
@@ -191,9 +191,7 @@ class CompositionTest(unittest.IsolatedAsyncioTestCase):
             item.get("title") or item.get("heading")
             for item in self.app.jinja_env.globals["stk_navigation"]()
         ]
-        self.assertEqual(
-            titles[:5], ["Main", "Dashboard", "First", "Second", "Account"]
-        )
+        self.assertEqual(titles[:4], ["Dashboard", "First", "Second", "Account"])
 
     def test_app_navigation_is_the_apps_entries_alone(self):
         titles = [i["title"] for i in self.app.jinja_env.globals["app_navigation"]()]

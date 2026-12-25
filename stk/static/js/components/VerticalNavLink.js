@@ -28,9 +28,9 @@ const VerticalNavLink = {
   computed: {
     isActive() {
       const currentPath = stkPage.path;
-      // Exact match or starts with (for nested routes)
-      return currentPath === this.item.to ||
-             (this.item.to !== '/' && currentPath.startsWith(this.item.to + '/'));
+      // Exact match or starts with (for nested routes); `match` lists other pages of the entry
+      return [this.item.to, ...(this.item.match || [])].some(to =>
+        currentPath === to || (to !== '/' && currentPath.startsWith(to + '/')));
     }
   }
 };

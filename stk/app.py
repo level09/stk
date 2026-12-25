@@ -332,27 +332,22 @@ def register_static_versioning(app):
 
 
 CORE_NAVIGATION_START = [
-    {"heading": "Main"},
     {"title": "Dashboard", "icon": "ti ti-home", "to": "/dashboard"},
 ]
 CORE_NAVIGATION_END = [
     {"heading": "Account"},
-    {"title": "Change Password", "icon": "ti ti-key", "to": "/change"},
-    {"title": "Two-Factor Auth", "icon": "ti ti-shield-lock", "to": "/tf-setup"},
-    {"title": "Recovery Codes", "icon": "ti ti-lifebuoy", "to": "/mf-recovery-codes"},
-    {"title": "Agent Tokens", "icon": "ti ti-robot", "to": "/tokens/"},
-    {"heading": "Administration"},
     {
-        "title": "User Management",
-        "icon": "ti ti-users-group",
-        "role": "admin",
-        "children": [
-            {"title": "Users", "icon": "ti ti-users", "to": "/users"},
-            {"title": "Roles", "icon": "ti ti-shield", "to": "/roles"},
-        ],
+        "title": "Security",
+        "icon": "ti ti-shield-lock",
+        "to": "/tf-setup",
+        "match": ["/change", "/mf-recovery-codes", "/wan-register"],
     },
+    {"title": "Agent tokens", "icon": "ti ti-robot", "to": "/tokens/"},
+    {"heading": "Administration", "role": "admin"},
+    {"title": "Users", "icon": "ti ti-users", "to": "/users", "role": "admin"},
+    {"title": "Roles", "icon": "ti ti-shield", "to": "/roles", "role": "admin"},
     {
-        "title": "Activity Logs",
+        "title": "Activity",
         "icon": "ti ti-history",
         "to": "/activities",
         "role": "admin",
