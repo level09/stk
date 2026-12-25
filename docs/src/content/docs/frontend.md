@@ -238,8 +238,8 @@ Global defaults from `config.vuetifyConfig.defaults`, so pages rarely repeat the
     </v-toolbar>
   </template>
   <template v-slot:item.actions="{ item }">
-    <v-icon class="mr-2" @click="editItem(item)">ti ti-pencil</v-icon>
-    <v-icon @click="deleteItem(item)">ti ti-trash</v-icon>
+    <v-btn icon="ti ti-pencil" size="small" variant="text" title="Edit" @click="editItem(item)"></v-btn>
+    <v-btn icon="ti ti-trash" size="small" variant="text" title="Delete" @click="deleteItem(item)"></v-btn>
   </template>
 </v-data-table-server>
 ```

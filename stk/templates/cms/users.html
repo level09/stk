@@ -41,26 +41,9 @@
                 </template>
 
                 <template v-slot:item.actions="{ item }">
-                    <v-icon
-                            small
-                            class="mr-2"
-                            @click="editItem(item)"
-                    >
-                        ti ti-pencil
-                    </v-icon>
-                    <v-icon
-                            small
-                            class="mr-2"
-                            @click="openResetPassword(item)"
-                    >
-                        ti ti-key
-                    </v-icon>
-                    <v-icon
-                            small
-                            @click="deleteItem(item)"
-                    >
-                        ti ti-trash
-                    </v-icon>
+                    <v-btn icon="ti ti-pencil" size="small" variant="text" title="Edit" @click="editItem(item)"></v-btn>
+                    <v-btn icon="ti ti-key" size="small" variant="text" title="Reset password" @click="openResetPassword(item)"></v-btn>
+                    <v-btn icon="ti ti-trash" size="small" variant="text" title="Delete" @click="deleteItem(item)"></v-btn>
                 </template>
 
             </v-data-table-server>
@@ -72,65 +55,69 @@
 
     <!--Edit Dialog-->
     <v-dialog v-model="edialog" width="660">
-        <v-card v-if="edialog">
-            <v-toolbar>
-                <v-toolbar-title>User Editor</v-toolbar-title>
-                <template v-slot:append>
-                    <v-btn @click="edialog=false" size="small" icon="ti ti-x" variant="text"></v-btn>
-                </template>
-            </v-toolbar>
+        <v-form v-if="edialog" @submit.prevent="saveItem">
+            <v-card>
+                <v-toolbar>
+                    <v-toolbar-title>User Editor</v-toolbar-title>
+                    <template v-slot:append>
+                        <v-btn @click="edialog=false" size="small" icon="ti ti-x" variant="text"></v-btn>
+                    </template>
+                </v-toolbar>
             
             
 
-            <v-card-text>
-                <!-- fields go here -->
-                <v-text-field label="Name" v-model="eitem.name"></v-text-field>
-                <v-text-field type="email" v-model="eitem.email" label="Email" required></v-text-field>
+                <v-card-text>
+                    <!-- fields go here -->
+                    <v-text-field label="Name" v-model="eitem.name"></v-text-field>
+                    <v-text-field type="email" v-model="eitem.email" label="Email" required></v-text-field>
 
-                <v-text-field placeholder="Password" type="password" v-model="eitem.password"></v-text-field>
+                    <v-text-field placeholder="Password" type="password" v-model="eitem.password"></v-text-field>
 
-                <v-select label="Roles"
-                          item-title="name"
-                          multiple
-                          v-model="eitem.roles"
-                          return-object
-                          chips
-                          clearable
-                          :items="roles"
-                ></v-select>
+                    <v-select label="Roles"
+                              item-title="name"
+                              multiple
+                              v-model="eitem.roles"
+                              return-object
+                              chips
+                              clearable
+                              :items="roles"
+                    ></v-select>
 
-                <v-switch color="primary" label="Active" v-model="eitem.active"></v-switch>
+                    <v-switch color="primary" label="Active" v-model="eitem.active"></v-switch>
 
-            </v-card-text>
+                </v-card-text>
 
-            <v-card-actions>
-                <v-spacer></v-spacer>
-                <v-btn color="primary" @click="saveItem" variant="elevated">Save</v-btn>
-            </v-card-actions>
-        </v-card>
+                <v-card-actions>
+                    <v-spacer></v-spacer>
+                    <v-btn color="primary" type="submit" variant="elevated">Save</v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-form>
 
     </v-dialog>
 
 
     <!--Reset Password Dialog-->
     <v-dialog v-model="resetDialog" width="440">
-        <v-card v-if="resetDialog">
-            <v-toolbar>
-                <v-toolbar-title>Reset Password</v-toolbar-title>
-                <template v-slot:append>
-                    <v-btn @click="resetDialog=false" size="small" icon="ti ti-x" variant="text"></v-btn>
-                </template>
-            </v-toolbar>
-            <v-card-text>
-                <p class="mb-4 text-body-medium">Set a new password for <strong>${resetUser.email}</strong></p>
-                <v-text-field label="New Password" type="password" v-model="resetPassword" :rules="[v => !!v && v.length >= {{ config.SECURITY_PASSWORD_LENGTH_MIN }} || 'Min {{ config.SECURITY_PASSWORD_LENGTH_MIN }} characters']"></v-text-field>
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer></v-spacer>
-                <v-btn @click="resetDialog=false" variant="text">Cancel</v-btn>
-                <v-btn color="primary" @click="submitResetPassword" variant="elevated" :disabled="!resetPassword || resetPassword.length < {{ config.SECURITY_PASSWORD_LENGTH_MIN }}">Reset</v-btn>
-            </v-card-actions>
-        </v-card>
+        <v-form v-if="resetDialog" @submit.prevent="submitResetPassword">
+            <v-card>
+                <v-toolbar>
+                    <v-toolbar-title>Reset Password</v-toolbar-title>
+                    <template v-slot:append>
+                        <v-btn @click="resetDialog=false" size="small" icon="ti ti-x" variant="text"></v-btn>
+                    </template>
+                </v-toolbar>
+                <v-card-text>
+                    <p class="mb-4 text-body-medium">Set a new password for <strong>${resetUser.email}</strong></p>
+                    <v-text-field label="New Password" type="password" v-model="resetPassword" :rules="[v => !!v && v.length >= {{ config.SECURITY_PASSWORD_LENGTH_MIN }} || 'Min {{ config.SECURITY_PASSWORD_LENGTH_MIN }} characters']"></v-text-field>
+                </v-card-text>
+                <v-card-actions>
+                    <v-spacer></v-spacer>
+                    <v-btn @click="resetDialog=false" variant="text">Cancel</v-btn>
+                    <v-btn color="primary" type="submit" variant="elevated" :disabled="!resetPassword || resetPassword.length < {{ config.SECURITY_PASSWORD_LENGTH_MIN }}">Reset</v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-form>
     </v-dialog>
 
     <v-snackbar size="small" class="d-flex" v-model="snackBar" rounded="pill" elevation="25">

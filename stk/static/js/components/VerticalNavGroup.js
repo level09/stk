@@ -20,7 +20,8 @@ const VerticalNavGroup = {
 
   template: `
     <li class="nav-group" :class="{ 'open': isOpen, 'active': isActive }">
-      <div class="nav-group-label" @click="toggle">
+      <div class="nav-group-label" role="button" tabindex="0" :aria-expanded="isOpen"
+        @click="toggle" @keydown.enter="toggle" @keydown.space.prevent="toggle">
         <i v-if="item.icon" :class="item.icon" class="nav-item-icon"></i>
         <span class="nav-item-title">{{ item.title }}</span>
         <span v-if="item.badge" class="nav-item-badge" :class="item.badgeClass || ''">

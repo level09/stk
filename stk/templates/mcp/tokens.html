@@ -49,19 +49,21 @@
     </v-card>
 
     <v-dialog v-model="dialog" width="520">
-        <v-card class="pa-4">
-            <v-card-title>New Token</v-card-title>
-            <v-card-text>
-                <v-text-field label="Name" v-model="item.name" placeholder="Claude Code on my laptop" maxlength="80"></v-text-field>
-                <v-select label="Scopes" v-model="item.scopes" :items="page.roles" multiple chips
-                          hint="Roles this token may use; tools without a role need none" persistent-hint></v-select>
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer></v-spacer>
-                <v-btn variant="text" @click="dialog = false">Cancel</v-btn>
-                <v-btn color="primary" variant="elevated" :disabled="!item.name" @click="create">Create</v-btn>
-            </v-card-actions>
-        </v-card>
+        <v-form @submit.prevent="create">
+            <v-card class="pa-4">
+                <v-card-title>New Token</v-card-title>
+                <v-card-text>
+                    <v-text-field label="Name" v-model="item.name" placeholder="Claude Code on my laptop" maxlength="80"></v-text-field>
+                    <v-select label="Scopes" v-model="item.scopes" :items="page.roles" multiple chips
+                              hint="Roles this token may use; tools without a role need none" persistent-hint></v-select>
+                </v-card-text>
+                <v-card-actions>
+                    <v-spacer></v-spacer>
+                    <v-btn variant="text" @click="dialog = false">Cancel</v-btn>
+                    <v-btn color="primary" variant="elevated" :disabled="!item.name" type="submit">Create</v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-form>
     </v-dialog>
 
     <v-dialog v-model="secretDialog" width="620" persistent>

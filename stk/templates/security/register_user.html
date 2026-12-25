@@ -175,7 +175,7 @@
                                     block 
                                     color="primary" 
                                     size="large" 
-                                    @click="submit" 
+                                    type="submit"
                                     class="mb-4"
                                 >
                                     Create Account
@@ -243,9 +243,6 @@
                 showSnack(message) {
                     this.snackMessage = message;
                     this.snackBar = true;
-                },
-                submit() {
-                    document.getElementById('registerForm').submit();
                 }
             },
             mounted() {
