@@ -34,6 +34,19 @@ class KeyboardControlsTest(unittest.TestCase):
         ]
         self.assertEqual(found, [])
 
+    def test_row_actions_have_names(self):
+        # The icon font's glyph would win over a title.
+        found = [
+            f"{name}: {attrs}"
+            for name, text in sources()
+            for tag, attrs in TAG.findall(text)
+            if tag == "v-btn"
+            and "icon=" in attrs
+            and "(item)" in attrs
+            and "aria-label=" not in attrs
+        ]
+        self.assertEqual(found, [])
+
     def test_dialog_fields_sit_in_a_form_with_a_submit_button(self):
         dialogs = [
             (name, dialog)

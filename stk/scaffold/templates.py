@@ -317,8 +317,8 @@ export default {
                 </template>
 
                 <template v-slot:item.actions="{ item }">
-                    <v-btn icon="ti ti-pencil" size="small" variant="text" title="Edit" @click="editItem(item)"></v-btn>
-                    <v-btn icon="ti ti-trash" size="small" variant="text" title="Delete" @click="deleteItem(item)"></v-btn>
+                    <v-btn icon="ti ti-pencil" size="small" variant="text" title="Edit" aria-label="Edit" @click="editItem(item)"></v-btn>
+                    <v-btn icon="ti ti-trash" size="small" variant="text" title="Delete" aria-label="Delete" @click="deleteItem(item)"></v-btn>
                 </template>
 
             </v-data-table-server>
