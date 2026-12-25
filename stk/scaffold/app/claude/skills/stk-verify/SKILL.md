@@ -15,7 +15,8 @@ failure: fix it, then start again from that step.
    that fail silently.
 3. `uv run stk test`: the unit tests, each module in its own process. A behavior change
    needs a test that fails without it. Run a new test once by name and see it reported.
-4. Templates, JS, CSS, or a route changed: `uv run stk smoke --json`. Then, for each page
+4. Templates, JS, CSS, or a route changed: `uv run stk smoke <path>` for the page while you
+   work on it, then `uv run stk smoke --json` for every page once at the end. Then, for each page
    you touched, open its screenshot in `.stk/smoke/` and read its `aria` field in the
    report: the rows, buttons, and labels you expect must be there. Seed real rows in
    `seed.py` if a page only shows its empty state.

@@ -254,17 +254,30 @@ async def $fn_delete(id):
 
 
 def render_template_html(name: str) -> str:
-    cls = _cls(name)
-    title = name.replace("_", " ").title()
-    plural_name = plural(name)
-    plural_title = plural_name.replace("_", " ").title()
-    # JS template literals use ${...} -- we need literal dollar-signs for those.
-    # string.Template uses $$ for a literal $, so $${ becomes ${.
     return _t(
         """\
-{% extends 'layout.html' %} {% block css %} {% endblock %}
-{% block content %}
+{% extends "layout.html" %}
+{% block content %}<page-view></page-view>{% endblock %}
+{% block js %}
+<script type="module">
+    import page from "/static/$name/index.js";
+    mountPage(page);
+</script>
+{% endblock %}
+""",
+        name=name,
+    )
 
+
+def render_page_js(name: str) -> str:
+    title = name.replace("_", " ").title()
+    plural_name = plural(name)
+    # $$ is a literal $ to string.Template: $${x} reaches the page as ${x}.
+    return _t(
+        """\
+// The $plural page: a Vue component (Options API), mounted by templates/$name/index.html.
+export default {
+    template: `
     <v-card class="ma-2 mt-12 w-100 h-100">
         <v-toolbar>
             <v-toolbar-title>$plural_title</v-toolbar-title>
@@ -318,7 +331,7 @@ def render_template_html(name: str) -> str:
     <v-dialog v-model="edialog" width="660">
         <v-card v-if="edialog">
             <v-toolbar>
-                <v-toolbar-title>$${eidialog_title}</v-toolbar-title>
+                <v-toolbar-title>{{ dialogTitle }}</v-toolbar-title>
                 <template v-slot:append>
                     <v-btn @click="edialog=false" size="small" icon="ti ti-x" variant="text"></v-btn>
                 </template>
@@ -335,123 +348,91 @@ def render_template_html(name: str) -> str:
     </v-dialog>
 
     <v-snackbar size="small" class="d-flex" v-model="snackBar" rounded="pill" elevation="25">
-        $${snackMessage}
+        {{ snackMessage }}
         <template v-slot:actions>
             <v-btn @click="snackBar=false" icon="ti ti-x" class="ml-auto" size="small" variant="text"></v-btn>
         </template>
     </v-snackbar>
+    `,
 
-{% endblock %} {% block js %}
+    data() {
+        return {
+            snackBar: false,
+            snackMessage: "",
+            search: "",
+            items: [],
+            itemsLength: 0,
+            options: {page: 1, itemsPerPage: 25},
+            headers: [
+                {title: "ID", value: "id"},
+                {title: "Name", value: "name"},
+                {title: "Description", value: "description"},
+                {title: "Actions", value: "actions", sortable: false},
+            ],
+            edialog: false,
+            eitem: {},
+        };
+    },
 
-    <script>
-        const {createApp, toRaw} = Vue;
-        const {createVuetify} = Vuetify;
+    computed: {
+        dialogTitle() {
+            return this.eitem.id ? "Edit $title" : "New $title";
+        },
+    },
 
-        const vuetify = createVuetify(config.vuetifyConfig);
+    methods: {
+        showSnack(message) {
+            this.snackMessage = message;
+            this.snackBar = true;
+        },
 
-        window.app = createApp({
-            mixins: [layoutMixin],
-            data() {
-                return {
-                    errors: "",
-                    snackBar: false,
-                    snackMessage: "",
-                    search: "",
-                    items: [],
-                    itemsLength: 0,
-                    options: {
-                        page: 1,
-                        itemsPerPage: 25
-                    },
-                    headers: [
-                        {title: 'ID', value: 'id'},
-                        {title: 'Name', value: 'name'},
-                        {title: 'Description', value: 'description'},
-                        {title: 'Actions', value: 'actions', sortable: false}
-                    ],
-                    edialog: false,
-                    eitem: {id: "", name: "", description: ""},
-                };
-            },
-
-            mounted() {
-                // Table triggers refresh via @update:options on load
-            },
-            delimiters: config.delimiters,
-
-            computed: {
-                eidialog_title() {
-                    return this.eitem.id ? 'Edit $title' : 'New $title';
-                }
-            },
-
-            methods: {
-                showSnack(message) {
-                    this.snackMessage = message;
-                    this.snackBar = true;
-                },
-
-                refresh(options) {
-                    if (options) {
-                        this.options = {
-                            ...this.options,
-                            page: options.page,
-                            itemsPerPage: options.itemsPerPage
-                        };
-                    }
-                    axios.get(`/api/$plural?page=$${this.options.page}&per_page=$${this.options.itemsPerPage}&search=$${this.search}`)
-                        .then(res => {
-                            this.items = res.data.items;
-                            this.itemsLength = res.data.total;
-                            if (res.data.perPage) this.options.itemsPerPage = res.data.perPage;
-                        })
-                        .catch(error => {
-                            console.error('Error fetching $plural:', error);
-                            this.showSnack('Failed to load $plural');
-                        });
-                },
-
-                createItem() {
-                    this.eitem = {id: "", name: "", description: ""};
-                    this.edialog = true;
-                },
-
-                editItem(item) {
-                    this.eitem = toRaw(item);
-                    this.$$nextTick(() => { this.edialog = true; });
-                },
-
-                saveItem() {
-                    if (this.eitem.id) {
-                        axios.post(`/api/$name/$${this.eitem.id}`, {item: this.eitem})
-                            .then(res => { this.showSnack(res.data?.message); this.refresh(); })
-                            .catch(err => { this.showSnack(err.response?.data?.message || 'Error'); });
-                    } else {
-                        axios.post('/api/$name/', {item: this.eitem})
-                            .then(res => { this.showSnack(res.data?.message); this.refresh(); })
-                            .catch(err => { this.showSnack(err.response?.data?.message || 'Error'); });
-                    }
-                    this.edialog = false;
-                },
-
-                deleteItem(item) {
-                    if (confirm('Are you sure?')) {
-                        axios.delete(`/api/$name/$${item.id}`)
-                            .then(res => { this.showSnack(res.data?.message); this.refresh(); })
-                            .catch(err => { this.showSnack(err.response?.data?.message || 'Error'); });
-                    }
-                }
+        // The table calls this on load and on every page change.
+        async refresh(options) {
+            if (options) this.options = {page: options.page, itemsPerPage: options.itemsPerPage};
+            const params = {page: this.options.page, per_page: this.options.itemsPerPage, search: this.search};
+            try {
+                const {data} = await axios.get("/api/$plural", {params});
+                this.items = data.items;
+                this.itemsLength = data.total;
+            } catch (error) {
+                console.error("Error fetching $plural:", error);
+                this.showSnack("Failed to load $plural");
             }
-        });
+        },
 
-        registerStkComponents(app);
-        app.use(vuetify).mount("#app");
-    </script>
-{% endblock %}
+        createItem() {
+            this.eitem = {name: "", description: ""};
+            this.edialog = true;
+        },
+
+        editItem(item) {
+            this.eitem = {...item};
+            this.edialog = true;
+        },
+
+        async saveItem() {
+            this.edialog = false;
+            await this.send(axios.post(`/api/$name/$${this.eitem.id || ""}`, {item: this.eitem}));
+        },
+
+        async deleteItem(item) {
+            if (confirm("Are you sure?")) await this.send(axios.delete(`/api/$name/$${item.id}`));
+        },
+
+        async send(request) {
+            try {
+                const {data} = await request;
+                this.showSnack(data.message);
+                this.refresh();
+            } catch (error) {
+                this.showSnack(error.response?.data?.message || "Error");
+            }
+        },
+    },
+};
 """,
         name=name,
-        cls=cls,
         title=title,
         plural=plural_name,
-        plural_title=plural_title,
+        plural_title=plural_name.replace("_", " ").title(),
     )

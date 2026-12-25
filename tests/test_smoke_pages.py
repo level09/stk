@@ -186,3 +186,26 @@ class SmokeScreenshotTests(unittest.TestCase):
         self.assertEqual(screenshot_path("dashboard").name, "dashboard.png")
         self.assertEqual(screenshot_path("/monitor/runs").name, "monitor-runs.png")
         self.assertEqual(screenshot_path("/").name, "home.png")
+
+
+class SmokeScopeTests(unittest.TestCase):
+    def test_named_pages_reach_the_run_and_must_be_paths(self):
+        from click.testing import CliRunner
+
+        from stk.cli.agent import smoke
+
+        report = {
+            "status": "passed",
+            "scope": "partial",
+            "seeded": True,
+            "dashboard_screenshot": None,
+            "pages": [],
+        }
+        with patch("stk.cli.agent.run_smoke", return_value=report) as run:
+            result = CliRunner().invoke(smoke, ["/notes/", "/notes/1"])
+            self.assertEqual(result.exit_code, 0, result.output)
+            run.assert_called_once_with(("/notes/", "/notes/1"))
+            self.assertIn("run `stk smoke` alone before you finish", result.output)
+
+            self.assertEqual(CliRunner().invoke(smoke, ["notes/"]).exit_code, 2)
+            run.assert_called_once()

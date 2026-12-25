@@ -96,10 +96,11 @@ minutes later, and the fix is on screen.
 ## 4. Prove it in a real browser
 
 ```bash
-uv run stk smoke
+uv run stk smoke /invoices/ /invoices/1   # while you work: only these pages, signed in as an admin
+uv run stk smoke                          # before you finish: every page
 ```
 
-Boots a throwaway app on a free port against a temporary database, drives Chromium
+Naming pages skips the rest, and is the only way to reach a page with an argument in its path. It is not the gate: a change can break a page you did not name. Without paths, smoke boots a throwaway app on a free port against a temporary database, drives Chromium
 through the home page, login, dashboard, and admin users page, then visits every other
 GET page that takes no URL arguments. It fails on any of: an HTTP status of 400 or
 above, a page that never rendered (Vue did not mount, so `v-cloak` still hides it, or

@@ -35,6 +35,29 @@ function registerStkComponents(app) {
 }
 
 /**
+ * Mount a page component inside the layout, where the template puts <page-view>.
+ * The component comes from a static JS file, so its own template uses {{ }} and never
+ * meets Jinja; only the layout around it is compiled from the page's HTML.
+ * @param {Object} page - Vue component (Options API)
+ * @param {Object} props - Server data for the component's props
+ */
+function mountPage(page, props = {}) {
+  let view;
+  const app = Vue.createApp({
+    mixins: [layoutMixin],
+    delimiters: config.delimiters,
+    methods: {
+      // WebSocket messages reach the page's own onWsMessage(msg), if it has one.
+      _onWsMessage(msg) { view?.onWsMessage?.(msg); },
+    },
+  });
+  registerStkComponents(app);
+  app.component('page-view', { render: () => Vue.h(page, { ...props, ref: el => { view = el; } }) });
+  app.use(Vuetify.createVuetify(config.vuetifyConfig)).mount('#app');
+  return app;
+}
+
+/**
  * Helper to resolve which component to use for a nav item
  */
 function resolveNavComponent(item) {

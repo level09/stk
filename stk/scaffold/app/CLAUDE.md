@@ -28,7 +28,8 @@ uv run stk install                  # Create admin
 uv run stk doctor                   # What is wrong, and its fix
 uv run stk new <module>             # Extension + migration
 uv run stk verify --watch           # Re-check on every save
-uv run stk smoke --json             # Real-browser check
+uv run stk smoke /notes/            # Browser check, one page
+uv run stk smoke --json             # All pages, at the end
 uv run stk shell -c "await count(User)"   # One-shot query
 uv run stk db revision -m "desc"    # Autogenerate in the app's lineage, then: uv run stk db upgrade
 uv run ruff check --fix . && uv run ruff format .
@@ -53,9 +54,9 @@ Backend:
 - An app overrides a template or static file by putting one at the same path; `stk/<name>` is the original. Override a block, do not copy the layout. Python is never overridden.
 
 Frontend:
-- Vue Options API (`data()`, `methods`, `mounted()`), never Composition API. Delimiters are `${}`. Every page uses `mixins: [layoutMixin]` and calls `registerStkComponents(app)` before mount.
-- Jinja output inside `#app` is compiled by Vue: user text there runs as code. Pass it as data, or put `v-pre` on its element.
-- Server data JSON `<script>` tags go in `{% block js %}`, never `{% block content %}`: Vue strips scripts inside `#app`.
+- A page is a Vue component (Options API only) in `static/<module>/index.js` with normal `{{ }}`. Its Jinja template holds only `<page-view>` and `mountPage(page, props)`; pass server data as props. Copy what `stk new` writes.
+- No backticks or `${}` in its template string: `:href="'/notes/' + note.id"`.
+- Markup in `{% block content %}` uses `${}`, and Vue runs user text printed there: read the docs first.
 - Template expressions cannot see page globals: `app.config.globalProperties.name = value` before mount. The production build fails silently, so look at the rendered page.
 - Vuetify 4 uses MD3 type classes (`text-title-large`, not `text-h6`); MD2 classes do nothing. Icons are Tabler (`ti ti-*`), never MDI.
 

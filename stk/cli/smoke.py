@@ -406,7 +406,7 @@ async def _visit_smoke_page(context, base_url, name, path):
     }
 
 
-async def _run_playwright_smoke(base_url, token, extra_paths, copy_allow):
+async def _run_playwright_smoke(base_url, token, extra_paths, copy_allow, only=()):
     try:
         from playwright.async_api import Error as PlaywrightError
         from playwright.async_api import async_playwright
@@ -423,29 +423,26 @@ async def _run_playwright_smoke(base_url, token, extra_paths, copy_allow):
         async with async_playwright() as playwright:
             browser = await playwright.chromium.launch()
             context = await browser.new_context()
+            sign_in = ("agent-login", f"/_test/login?token={token}")
+            if only:
+                signed_in = [(path, path) for path in only]
+                visits = [sign_in, *signed_in]
+            else:
+                signed_in = [
+                    ("dashboard", "/dashboard/"),
+                    ("admin-users", "/users/"),
+                    *((path, path) for path in extra_paths),
+                ]
+                visits = [("home", "/"), ("login", "/login"), sign_in, *signed_in]
             pages = [
-                await _visit_smoke_page(context, base_url, "home", "/"),
-                await _visit_smoke_page(context, base_url, "login", "/login"),
-                await _visit_smoke_page(
-                    context,
-                    base_url,
-                    "agent-login",
-                    f"/_test/login?token={token}",
-                ),
-                await _visit_smoke_page(context, base_url, "dashboard", "/dashboard/"),
-                await _visit_smoke_page(context, base_url, "admin-users", "/users/"),
+                await _visit_smoke_page(context, base_url, name, path)
+                for name, path in visits
             ]
-            for path in extra_paths:
-                pages.append(await _visit_smoke_page(context, base_url, path, path))
             # Again in the dark theme the switcher stores: text and surfaces that
             # only one theme breaks. Copy and structure are the same in both, so
             # they are read once.
             await context.add_init_script("localStorage.setItem('stk-theme', 'dark')")
-            for name, path in [
-                ("dashboard", "/dashboard/"),
-                ("admin-users", "/users/"),
-                *((path, path) for path in extra_paths),
-            ]:
+            for name, path in signed_in:
                 dark = await _visit_smoke_page(context, base_url, f"{name} dark", path)
                 pages.append(dark | {"text": "", "rows": [], "aria": ""})
             await context.close()
@@ -461,11 +458,17 @@ async def _run_playwright_smoke(base_url, token, extra_paths, copy_allow):
     for page in pages:
         if page["name"] == "agent-login":
             page["path"] = "/_test/login?token=<redacted>"
-    return build_smoke_report(pages, SMOKE_SCREENSHOT, copy_allow)
+    report = build_smoke_report(pages, SMOKE_SCREENSHOT, copy_allow)
+    if only:
+        report["dashboard_screenshot"] = None
+    return report | {"scope": "partial" if only else "full"}
 
 
-def run_smoke():
-    """Boot a throwaway app on a free port and drive it with a real browser."""
+def run_smoke(only=()):
+    """Boot a throwaway app on a free port and drive it with a real browser.
+
+    `only` limits it to those paths; otherwise every page is visited.
+    """
     from stk.cli.database import seed_module
     from stk.migrations import throwaway_database_url
 
@@ -483,7 +486,7 @@ def run_smoke():
         try:
             _wait_for_smoke_server(base_url, server)
             return asyncio.run(
-                _run_playwright_smoke(base_url, token, extra_paths, copy_allow)
+                _run_playwright_smoke(base_url, token, extra_paths, copy_allow, only)
             ) | {"seeded": seed is not None}
         finally:
             _stop_smoke_server(server)
@@ -493,7 +496,10 @@ def print_smoke_report(report):
     click.echo(f"Smoke status: {report['status']}")
     if not report.get("seeded"):
         click.echo("Pages ran on an empty database: add seed.py for real rows")
-    click.echo(f"Dashboard screenshot: {report['dashboard_screenshot']}")
+    if report.get("scope") == "partial":
+        click.echo("Only the pages you named: run `stk smoke` alone before you finish")
+    else:
+        click.echo(f"Dashboard screenshot: {report['dashboard_screenshot']}")
     for page in report["pages"]:
         click.echo(f"{page['status'].upper()} {page['name']} {page['path']}")
         click.echo(f"  HTTP: {page['status_code']}  screenshot: {page['screenshot']}")

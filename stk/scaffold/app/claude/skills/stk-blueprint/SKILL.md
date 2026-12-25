@@ -21,7 +21,7 @@ uv run stk new <name>
 
 The command generates, inside the app package (`myapp/`):
 - `<name>/__init__.py` with `init_app(app)`: registers the blueprint and appends the sidebar entry to `app.navigation`
-- `<name>/models.py`, `<name>/views.py`, `<name>/templates/<name>/index.html`
+- `<name>/models.py`, `<name>/views.py`, `<name>/templates/<name>/index.html`, and the page itself, `<name>/static/<name>/index.js`
 - Adds `<name>` to `extensions` in the app module (import + list entry)
 - Generates AND applies the migration in the app's lineage, then prints the page URL
 
@@ -44,5 +44,5 @@ Each line is a mistake an agent made while building a real app on stk.
 - Lint and format only the files you changed (`uv run ruff format path/a.py path/b.py`), never a whole package another person owns.
 - Tests: give test-only blueprints names an app cannot already use.
 - Migrations: check each command's exit code, never behind a pipe to `tail`. Never delete a revision file before `stk db downgrade <target>` has succeeded.
-- Tables inside Vue's in-DOM templates: never put `<tbody>`/`<tr>` inside `<v-table>` or another custom element; the browser parser moves the rows out before Vue mounts and they never render. Use `v-data-table`, a native `<table>`, or flex rows.
+- Tables in a page written inside `{% block content %}`: never put `<tbody>`/`<tr>` inside `<v-table>` or another custom element; the browser parser moves the rows out before Vue mounts and they never render. Use `v-data-table`, a native `<table>`, or flex rows.
 - Verify UI in a browser: `uv run stk smoke`, then look at a screenshot of the page with real rows. A 200 and green tests do not prove columns, labels or buttons render.

@@ -197,7 +197,7 @@ Generate a static project report.
 
 ### `stk smoke`
 
-`stk smoke [OPTIONS]`
+`stk smoke [OPTIONS] [PATHS]...`
 
 Run a real-browser smoke check against a temporary development app.
 

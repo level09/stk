@@ -16,6 +16,7 @@ import stk
 from stk.scaffold.templates import (
     render_init,
     render_models,
+    render_page_js,
     render_seed,
     render_template_html,
     render_views,
@@ -202,6 +203,7 @@ def generate_module(name: str, app) -> list[str]:
         module / "models.py": render_models(name),
         module / "views.py": render_views(name, package),
         module / "templates" / name / "index.html": render_template_html(name),
+        module / "static" / name / "index.js": render_page_js(name),
     }
     project = root.parent
     actions = []

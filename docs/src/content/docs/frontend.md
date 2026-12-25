@@ -5,50 +5,79 @@ description: "Vue 3 and Vuetify with no build step: page shape, conventions, and
 
 Pages are Jinja templates that mount a Vue 3 app (Options API) with Vuetify. Vue, Vuetify, Axios, and Tabler Icons are vendored into `stk/static/`, so there is no npm, bundler, or build step. Versions are pinned in `stk/static/VERSIONS.txt`; to bump one, edit `vendor.sh`, run `./vendor.sh`, then `uv run stk smoke`.
 
-The fastest way to see the whole pattern is `uv run stk new <module>`: the generated `<module>/templates/<module>/index.html` in your app is a working CRUD page that follows every rule below.
+The fastest way to see the whole pattern is `uv run stk new <module>`: it writes a working CRUD page that follows every rule below.
 
 ## Page shape
 
+A page is two files. The template places the page in the layout and passes it server data:
+
 ```html
+{# myapp/report/templates/report/index.html #}
 {% extends "layout.html" %}
-{% block css %}{% endblock %}        <!-- optional extra CSS -->
-{% block content %}
-  <!-- Vuetify components -->
-{% endblock %}
+{% block content %}<page-view></page-view>{% endblock %}
 {% block js %}
-<script type="application/json" id="roles-data">{{ roles|tojson|safe }}</script>
-<script>
-const {createApp, toRaw} = Vue;
-const {createVuetify} = Vuetify;
-const vuetify = createVuetify(config.vuetifyConfig);  // stk/static/js/config.js
-
-window.app = createApp({
-  mixins: [layoutMixin],          // drawer, nav, WebSocket
-  delimiters: config.delimiters,  // ['${', '}'], so Jinja keeps {{ }}
-  data() {
-    return {
-      roles: JSON.parse(document.querySelector('#roles-data').textContent),
-    };
-  },
-  methods: {},
-});
-
-registerStkComponents(app);       // stk/static/js/components/index.js
-app.use(vuetify).mount("#app");
+<script type="module">
+    import page from "/static/report/index.js";
+    mountPage(page, {{ {"report": report} | tojson }});  // props; omit when there are none
 </script>
 {% endblock %}
 ```
 
-The layout shell (app bar, navigation drawer, `v-main`) lives in `layout.html`. Page templates fill `{% block content %}` and never redefine it. A page that defines no `{% block js %}` gets the layout's default, which mounts the bare shell; that is how the error pages render: `401.html`, `404.html` and `500.html`, plus `error.html` for every other status, which shows the code and its description. An app overrides one by path, or adds its own `<code>.html`. A page's own `js` block replaces the default, so it must mount `#app` itself.
+The page itself is a Vue component in a static file, with no Jinja in it:
+
+```js
+// myapp/report/static/report/index.js
+export default {
+    props: ["report"],
+    template: `
+    <v-card class="ma-2 mt-12 w-100">
+        <v-card-title>{{ report.title }}</v-card-title>
+        <v-card-text>{{ report.body }}</v-card-text>
+    </v-card>
+    `,
+    methods: {
+        onWsMessage(msg) {},  // optional: WebSocket messages for this page
+    },
+};
+```
+
+`mountPage(page, props)` mounts the layout with stk's components, the theme and the WebSocket, and renders the component at `<page-view>`. User text passed as props is data, so `{{ }}` shows it exactly as typed. Import by the plain `/static/...` path: the layout's import map adds the version.
+
+The template is a JavaScript template string, so inside it a backtick ends the string and `${ }` runs when the file loads. Build an attribute with `:href="'/reports/' + report.id"`. A mistake here is a script error, which `stk smoke /reports/` shows.
+
+The layout shell (app bar, navigation drawer, `v-main`) lives in `layout.html`. Page templates fill `{% block content %}` and never redefine the shell. A page that defines no `{% block js %}` gets the layout's default, which mounts the bare shell; that is how the error pages render: `401.html`, `404.html` and `500.html`, plus `error.html` for every other status, which shows the code and its description. An app overrides one by path, or adds its own `<code>.html`. A page's own `js` block replaces the default, so it must mount `#app` itself.
+
+## Pages written inside the template
+
+stk's own pages, and apps from before `mountPage`, hold their markup in `{% block content %}` and mount Vue over it. That still works, and needs these rules:
+
+```html
+{% block js %}
+<script type="application/json" id="roles-data">{{ roles|tojson|safe }}</script>
+<script>
+window.app = Vue.createApp({
+  mixins: [layoutMixin],          // drawer, nav, WebSocket
+  delimiters: config.delimiters,  // ['${', '}'], so Jinja keeps {{ }}
+  data() {
+    return {roles: JSON.parse(document.querySelector('#roles-data').textContent)};
+  },
+});
+registerStkComponents(app);       // stk/static/js/components/index.js
+app.use(Vuetify.createVuetify(config.vuetifyConfig)).mount("#app");
+</script>
+{% endblock %}
+```
+
+- **Delimiters are `${expr}`**, never `{{expr}}`, which Jinja renders first. The delimiter ends at the first `}`, so an object literal inside it (`${ (x || {}).y }`) breaks the render function and the page stays blank. Move it into a method; `stk verify` fails on `{` inside `${ }`.
+- **User text rendered by Jinja inside `#app` runs as code.** Vue compiles the rendered page, and Jinja's escaping leaves `${ }` intact, so a user named `${...}` executes script. Pass user text as data and show it with `${ }`, or put `v-pre` on the element that renders it.
+- **Server data goes in `{% block js %}`.** Vue strips `<script>` tags inside the `#app` mount element, so the same JSON tag in `{% block content %}` reads back as null and the page crashes. A 200 response does not catch this; `stk smoke` does.
+- **Every page calls `registerStkComponents(app)` before mount.** Without it the layout renders with no menu items, theme switch or bell, and nothing is logged. `stk verify` fails on a template that uses `layoutMixin` without it.
+- **No `<tbody>`/`<tr>` inside `<v-table>`** or another custom element. The browser parser moves the rows out before Vue mounts. Use `v-data-table`, a native `<table>`, or flex rows.
 
 ## Rules that fail silently
 
-- **Delimiters are `${expr}`**, never `{{expr}}`, which Jinja renders first. The delimiter ends at the first `}`, so an object literal inside it (`${ (x || {}).y }`) breaks the render function and the page stays blank. Move it into a method; `stk verify` fails on `{` inside `${ }`.
 - **Reference static JS and CSS with `url_for('static', filename=...)`.** It adds a content hash (`?v=...`) that the app and the shipped proxies cache forever. A literal `/static/...` path revalidates on every load, which is correct but slower. ES modules can import each other by plain path (`import "./chart.js"`): the layout's import map, `{{ import_map() }}`, maps every `.js` and `.mjs` file in the app's, extensions' and stk's static folders to its versioned URL, so nested imports are fresh after a deploy too. A layout that does not extend `stk/layout.html` calls `{{ import_map() }}` in its `<head>`, before any module script.
-- **User text rendered by Jinja inside `#app` runs as code.** Vue compiles the rendered page, and Jinja's escaping leaves `${ }` intact, so a user named `${...}` executes script. Pass user text as data and show it with `${ }`, or put `v-pre` on the element that renders it.
-- **Server data goes in `{% block js %}`.** Vue strips `<script>` tags inside the `#app` mount element, so the same JSON tag in `{% block content %}` reads back as null and the page crashes. A 200 response does not catch this; `stk smoke` does.
 - **Template expressions cannot see page globals.** A `const labels = {...}` in the page script is undefined inside `${...}` and directives. Expose shared helpers with `app.config.globalProperties.labels = labels` before mount. The production Vue build fails such lookups silently (the cell renders nothing, columns shift), so look at the rendered table.
-- **Every page calls `registerStkComponents(app)` before mount.** Without it the layout renders with no menu items, theme switch or bell, and nothing is logged. `stk verify` fails on a template that uses `layoutMixin` without it.
 - **Vuetify 4 type classes are MD3.** The old MD2 classes apply no styling and log nothing:
 
   | Do not use (v3) | Use (v4) |
@@ -65,7 +94,6 @@ The layout shell (app bar, navigation drawer, `v-main`) lives in `layout.html`. 
   | `text-overline` | `text-label-small` |
 
   The font overrides in `stk/static/css/app.css` select on the MD3 names, so a stray MD2 class also loses the typeface. `stk verify` names every MD2 class, MDI icon, `setup()` and `<script>` in `{% block content %}` it finds in your templates and static JS.
-- **No `<tbody>`/`<tr>` inside `<v-table>`** or another custom element. The browser parser moves the rows out before Vue mounts. Use `v-data-table`, a native `<table>`, or flex rows.
 - **Never ship the Vue development build.** Vue 3.5's production build loops forever on state mutated inside a computed, where the dev build only warns. That is why `filterNavByRole` in `stk/static/js/components/index.js` must stay pure.
 
 ## Talking to the server

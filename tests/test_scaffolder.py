@@ -27,6 +27,7 @@ from stk.scaffold.templates import (
     plural,
     render_init,
     render_models,
+    render_page_js,
     render_template_html,
     render_views,
 )
@@ -156,40 +157,33 @@ class RenderViewsTests(unittest.TestCase):
         self.assertIn("PER_PAGE = 25", self.src)
 
 
-class RenderTemplateHtmlTests(unittest.TestCase):
+class RenderPageTests(unittest.TestCase):
     def setUp(self):
-        self.src = render_template_html("demo_item")
+        self.html = render_template_html("demo_item")
+        self.js = render_page_js("demo_item")
 
-    def test_extends_layout(self):
-        self.assertIn("extends 'layout.html'", self.src)
+    def test_template_only_mounts_the_page(self):
+        self.assertIn('{% extends "layout.html" %}', self.html)
+        self.assertIn("<page-view></page-view>", self.html)
+        self.assertIn('import page from "/static/demo_item/index.js"', self.html)
+        self.assertIn("mountPage(page)", self.html)
 
-    def test_delimiters_config(self):
-        self.assertIn("delimiters: config.delimiters", self.src)
+    def test_component_template_is_one_plain_string(self):
+        # A backtick would end the template string and ${ } would run on load.
+        template = self.js.split("template: `")[1].split("`,")[0]
+        self.assertIn("v-data-table-server", template)
+        self.assertIn("{{ snackMessage }}", template)
+        self.assertNotIn("${", template)
+        self.assertNotIn("`", template)
 
-    def test_layout_mixin(self):
-        self.assertIn("mixins: [layoutMixin]", self.src)
+    def test_urls(self):
+        self.assertIn('axios.get("/api/demo_items"', self.js)
+        self.assertIn("`/api/demo_item/${item.id}`", self.js)
 
-    def test_register_stk_components(self):
-        self.assertIn("registerStkComponents(app)", self.src)
-
-    def test_vuetify_config(self):
-        self.assertIn("config.vuetifyConfig", self.src)
-
-    def test_data_table_server(self):
-        self.assertIn("v-data-table-server", self.src)
-
-    def test_tabler_icons(self):
-        self.assertIn("ti ti-", self.src)
-        self.assertNotIn("mdi-", self.src)
-
-    def test_to_raw_import(self):
-        self.assertIn("toRaw", self.src)
-
-    def test_api_url_uses_plural(self):
-        self.assertIn("/api/demo_items", self.src)
-
-    def test_no_setup_api(self):
-        self.assertNotIn("setup()", self.src)
+    def test_house_rules(self):
+        self.assertIn("ti ti-", self.js)
+        self.assertNotIn("mdi-", self.js)
+        self.assertNotIn("setup()", self.js)
 
 
 class PluralTests(unittest.TestCase):
@@ -352,6 +346,7 @@ class InitAndNewTests(unittest.TestCase):
             "models.py",
             "views.py",
             "templates/widget/index.html",
+            "static/widget/index.js",
         ):
             self.assertTrue((self.app / "acme" / "widget" / name).is_file(), name)
         for name in ("__init__.py", "models.py", "views.py"):

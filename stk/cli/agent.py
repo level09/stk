@@ -186,11 +186,19 @@ def _watch_and_verify(interval=0.5):
 
 
 @click.command()
+@click.argument("paths", nargs=-1)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON.")
-def smoke(as_json):
-    """Run a real-browser smoke check against a temporary development app."""
+def smoke(paths, as_json):
+    """Run a real-browser smoke check against a temporary development app.
+
+    With PATHS (e.g. /notes/ /notes/1), only those pages, signed in as an admin:
+    a quick look while you work. Without, every page: run that before you finish.
+    """
+    for path in paths:
+        if not path.startswith("/"):
+            raise click.BadParameter(f"{path!r} must start with /", param_hint="PATHS")
     try:
-        report = run_smoke()
+        report = run_smoke(paths)
     except RuntimeError as exc:
         raise click.ClickException(str(exc)) from exc
     if as_json:

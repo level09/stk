@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+No migration required. Existing pages keep working.
+
+- `stk new` writes the page as a Vue component in `static/<name>/index.js`, and a template that only calls the new `mountPage(page, props)`. Vue no longer compiles the page out of Jinja's output, so the component uses normal `{{ }}`, and user text and server data arrive as props.
+- `stk smoke /notes/ /notes/1` checks only the pages you name, signed in as an admin. `stk smoke` alone still visits every page and stays the gate.
+- `stk inspect` reports a blueprint guarded by a hand-written `before_request` as `"required": null, "scheme": "unknown"`. It said `public`. The JSON API docs page now uses `@auth_required("session")`, which is reported and tested as guarded.
+
 ## v17.29.0 (2026-12-24)
 
 No migration required. A script or test that expects a redirect from a signed-out `/api/` request now gets a 401.
