@@ -40,7 +40,7 @@ When you change behavior, update its docs page in the same commit. A new runtime
 
 ## Commands
 
-Everything runs through `stk` (`uv run stk --help` for the grouped map). The app is `[tool.stk] app` in `pyproject.toml`.
+Everything runs through `stk` (map: `uv run stk --help`). App: `[tool.stk] app` in `pyproject.toml`.
 
 ```bash
 uv run stk init <name>              # New app package
@@ -55,7 +55,7 @@ uv run stk verify --json            # Lint, sanity, migration drift
 uv run stk smoke /notes/            # Browser check, one page
 uv run stk smoke --json             # All pages, at the end
 uv run stk shell -c "await count(User)"   # One-shot query
-uv run stk db revision -m "desc"    # Autogenerate, then: uv run stk db upgrade
+uv run stk db revision -m "desc"    # Then: uv run stk db upgrade
 uv run ruff check --fix . && uv run ruff format .
 uv run stk test                     # One process per test module
 ```
