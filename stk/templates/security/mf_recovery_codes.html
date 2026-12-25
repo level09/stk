@@ -2,7 +2,7 @@
 {% from "security/_macros.html" import render_field_errors %}
 
 {% block content %}
-<div class="stk-page stk-page-narrow">
+<div class="stk-page">
     <a class="stk-back" href="{{ url_for_security('two_factor_setup') }}"><i class="ti ti-chevron-left"></i> Security</a>
     <header class="stk-head">
         <h1>Recovery codes</h1>
@@ -26,7 +26,7 @@
     </div>
     {% endif %}
 
-    <ul class="stk-rows">
+    <ul class="stk-panel stk-rows">
         <li>
             <div class="stk-grow">
                 <div class="font-weight-medium">{{ 'You have recovery codes' if has_codes or recovery_codes else 'You have no recovery codes yet' }}</div>

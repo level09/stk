@@ -229,22 +229,45 @@ class ActivityLogTest(ServedApp):
         self.page.goto("/activities/")
 
         def row(number):
-            return self.page.locator("tr", has_text=f"Act {number}")
+            return self.page.get_by_role("listitem").filter(has_text=f"Act {number}")
 
         for number, text in enumerate(
             [
                 "Name: Draft → <b>${1+1}</b>",
                 "New ip: 10.0.0.1",
                 "Draft",
-                "Value: a, b",
+                "a, b",
             ]
         ):
             row(number).get_by_text(text, exact=True).wait_for(timeout=5000)
-        row(0).get_by_role("button").press("Enter")
-        self.page.get_by_role("cell", name="Before").wait_for(timeout=5000)
         self.assertEqual(self.page.get_by_text("Updated at").count(), 0)
-        row(2).get_by_role("button").press("Enter")
-        self.page.get_by_role("cell", name="admin", exact=True).wait_for(timeout=5000)
+        # Search reads what the feed shows, not the names of stored fields.
+        search = self.page.get_by_label("Search people, actions, items").first
+        search.fill("updated_at")
+        self.page.get_by_text("Nothing matches your search").wait_for(timeout=5000)
+        search.fill("act 1")
+        row(1).wait_for(timeout=5000)
+        row(2).wait_for(state="detached", timeout=5000)
+
+    def test_every_page_starts_at_the_same_place_on_one_scale(self):
+        password = "correct-horse-battery-staple"
+        self.create_admin("admin@example.com", password)
+        self.sign_in("admin@example.com", password)
+        paths = "/dashboard/ /users/ /roles/ /activities/ /jobs/ /tf-setup".split()
+        titles, heights = set(), set()
+        for path in paths:
+            self.page.goto(path)
+            self.page.locator("h1").wait_for(timeout=5000)
+            box = self.page.locator("h1").bounding_box()
+            titles.add((box["x"], box["y"], box["height"]))
+            heights |= set(
+                self.page.locator(".stk-page .v-btn:visible").evaluate_all(
+                    """buttons => buttons.filter(b => !b.closest('.v-btn-toggle'))
+                        .map(b => b.getBoundingClientRect().height)"""
+                )
+            )
+        self.assertEqual(len(titles), 1, titles)
+        self.assertEqual(heights, {32})
 
 
 class PageSwapTest(ServedApp):

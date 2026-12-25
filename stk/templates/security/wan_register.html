@@ -2,7 +2,7 @@
 {% from "security/_macros.html" import render_field_with_errors %}
 
 {% block content %}
-<div class="stk-page stk-page-narrow">
+<div class="stk-page">
     <a class="stk-back" href="{{ url_for_security('two_factor_setup') }}"><i class="ti ti-chevron-left"></i> Security</a>
     <header class="stk-head">
         <h1>Passkeys</h1>
@@ -23,7 +23,7 @@
         <input type="hidden" id="credential" name="credential" value="">
     </form>
     {% else %}
-    <form action="{{ url_for_security('wan_register') }}" method="post" id="wan-register-form" class="d-flex align-center ga-3 mb-6">
+    <form action="{{ url_for_security('wan_register') }}" method="post" id="wan-register-form" class="stk-form d-flex align-center ga-3 mb-6">
         {{ wan_register_form.hidden_tag() }}
         <input type="hidden" name="usage" value="primary">
         <v-text-field
@@ -44,7 +44,7 @@
     {% endfor %}
 
     {% if registered_credentials %}
-    <ul class="stk-rows">
+    <ul class="stk-panel stk-rows">
         {% for cred in registered_credentials %}
         <li>
             <div class="stk-grow">

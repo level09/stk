@@ -277,13 +277,8 @@ async def activities():
 async def api_activities():
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", PER_PAGE, type=int)
-
-    count_result = await g.db_session.execute(
-        select(func.count()).select_from(Activity)
-    )
-    total = count_result.scalar()
-
-    items = await Activity.recent(per_page, (page - 1) * per_page)
+    search = request.args.get("search", "").strip()
+    items, total = await Activity.recent(per_page, (page - 1) * per_page, search=search)
     response_data = {"items": items, "total": total, "perPage": per_page}
     return Response(json.dumps(response_data), content_type="application/json")
 

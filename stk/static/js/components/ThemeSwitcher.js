@@ -8,7 +8,7 @@ const ThemeSwitcher = {
 
   template: `
     <v-btn icon variant="text" size="small" @click="toggleTheme" :title="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
-      <i :class="isDark ? 'ti ti-sun' : 'ti ti-moon'" style="font-size: 22px;"></i>
+      <i :class="isDark ? 'ti ti-sun' : 'ti ti-moon'" style="font-size: 18px;"></i>
     </v-btn>
   `,
 

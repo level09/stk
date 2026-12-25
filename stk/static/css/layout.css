@@ -7,7 +7,7 @@
   --nav-collapsed-width: 84px;
   --navbar-height: 64px;
   --transition-duration: 0.25s;
-  --nav-item-padding: 8px 12px;
+  --nav-item-padding: 6px 7px;
 }
 
 /* ===== Transition Expand Animation ===== */
@@ -23,89 +23,149 @@
 }
 
 /* ===== Page ===== */
+/* One scale: steps of 4px, 14/20 text, 32px controls and menu rows, 40px table heads.
+   Every page has the same width and starts at the same place. */
 .stk-page {
   align-self: flex-start;
   width: 100%;
-  max-width: 1280px;
-  margin-right: auto; /* every heading starts at the same place, narrow pages too */
-  padding: 32px clamp(16px, 3vw, 40px) 48px;
+  max-width: calc(var(--page-width, 1120px) + 48px);
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  font-size: 0.875rem;
+  line-height: 20px;
 }
 
-.stk-page-narrow {
-  max-width: 720px;
+/* Browsers give these their own margins; here the layout sets every gap.
+   In Vuetify's reset layer, so its spacing classes (mb-4) still work on them. */
+@layer vuetify-core.reset {
+  .stk-page :is(h1, h2, h3, p, ul) {
+    margin: 0;
+  }
+
+  .stk-page ul {
+    padding: 0;
+    list-style: none;
+  }
 }
 
 .stk-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 4px 8px;
   margin-bottom: 24px;
 }
 
 .stk-head h1 {
   margin-right: auto;
-  font-size: 1.75rem;
-  font-weight: 650;
-  line-height: 1.2;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 32px;
 }
 
-.stk-head p {
+.stk-page .stk-head p {
   flex-basis: 100%;
-  margin: 0;
   color: rgba(var(--v-theme-on-surface), 0.7);
 }
 
 .stk-search {
-  flex: 0 1 260px;
+  flex: 0 1 280px;
   min-width: 160px;
 }
 
+@media (max-width: 599px) {
+  .stk-search {
+    flex: 1 1 100%;
+    margin-top: 8px;
+  }
+}
+
 .stk-section + .stk-section {
-  margin-top: 40px;
+  margin-top: 32px;
 }
 
-.stk-section h2 {
+.stk-page .stk-section h2 {
   margin-bottom: 12px;
-  font-size: 1.0625rem;
-  font-weight: 650;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 24px;
 }
 
-/* A table on the page lines up with the heading. */
-.stk-page > .v-data-table th:first-child,
-.stk-page > .v-data-table tr:not(.v-data-table__tr--mobile) > td:first-child {
-  padding-left: 0;
+.stk-form {
+  max-width: 400px;
 }
 
-/* Rows of label, state and action: settings, activity. */
-.stk-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* A table, a list of settings or a feed sits in one outlined panel. */
+.stk-panel,
+.stk-page > .v-table {
+  overflow: hidden;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 8px;
+}
+
+.stk-page .stk-panel-head {
+  padding: 10px 16px;
+  background: rgb(var(--v-theme-surface-light));
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.stk-panel section + section .stk-panel-head {
   border-top: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+}
+
+.stk-page .stk-empty {
+  padding: 32px 16px;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  text-align: center;
 }
 
 .stk-rows > li {
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 56px;
-  padding: 10px 0;
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  padding: 12px 16px;
+}
+
+.stk-rows > li + li,
+.stk-panel-head + .stk-rows > li:first-child {
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.12);
 }
 
 .stk-rows .stk-grow {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stk-rows > .stk-entry {
+  align-items: baseline;
+}
+
+.stk-entry strong {
+  font-weight: 600;
+}
+
+.stk-entry time {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 599px) {
+  .stk-rows > .stk-entry {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+
+  .stk-entry .stk-grow {
+    flex-basis: 100%;
+  }
 }
 
 .stk-muted {
   color: rgba(var(--v-theme-on-surface), 0.7);
-  font-size: 0.875rem;
 }
 
 .stk-state {
-  font-size: 0.875rem;
   white-space: nowrap;
 }
 
@@ -115,8 +175,8 @@
   width: 8px;
   height: 8px;
   margin-right: 8px;
-  border-radius: 50%;
   border: 1.5px solid rgba(var(--v-theme-on-surface), 0.5);
+  border-radius: 50%;
 }
 
 .stk-state-on::before {
@@ -128,26 +188,22 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-bottom: 12px;
-  font-size: 0.875rem;
+  margin-bottom: 8px;
   text-decoration: none;
 }
 
-.stk-code.stk-codes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 8px;
-  font-family: ui-monospace, monospace;
-  font-size: 1rem;
-  list-style: none;
-}
-
-.stk-code {
+.stk-page .stk-code {
   overflow: auto;
   padding: 12px 16px;
   border-radius: 8px;
   background: rgb(var(--v-theme-surface-light));
-  font-size: 0.8125rem;
+}
+
+.stk-page .stk-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  font-family: ui-monospace, monospace;
 }
 
 /* ===== Navigation Items Container ===== */
@@ -165,7 +221,7 @@
   text-decoration: none;
   color: inherit;
   transition: background-color 0.2s, color 0.2s;
-  margin: 0 8px;
+  margin: 0 8px 2px;
   border-radius: 8px;
 }
 
@@ -176,7 +232,7 @@
 .nav-link.active a {
   background-color: rgba(var(--v-theme-primary), 0.16);
   color: rgb(var(--v-theme-primary));
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .nav-link.active .nav-item-icon {
@@ -190,7 +246,7 @@
   padding: var(--nav-item-padding);
   cursor: pointer;
   transition: background-color 0.2s;
-  margin: 0 8px;
+  margin: 0 8px 2px;
   border-radius: 8px;
   user-select: none;
 }
@@ -221,11 +277,12 @@
 
 /* ===== Navigation Icons ===== */
 .nav-item-icon {
-  font-size: 20px;
-  margin-right: 12px;
+  font-size: 18px;
+  line-height: 20px;
+  margin-right: 9px;
   opacity: 0.78;
   flex-shrink: 0;
-  width: 20px;
+  width: 18px;
   text-align: center;
 }
 
@@ -234,7 +291,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
+  line-height: 20px;
 }
 
 /* ===== Navigation Arrow ===== */
@@ -251,8 +309,10 @@
 
 /* ===== Section Title ===== */
 .nav-section-title {
-  padding: 24px 12px 6px;
-  font-size: 0.8125rem;
+  padding: 20px 8px 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 16px;
   opacity: 0.75; /* 0.6 measured 3.53:1, under WCAG AA 4.5:1 for small text */
   margin: 0 8px;
 }
@@ -294,36 +354,22 @@
   display: none;
 }
 
+/* Icons keep their place when the sidebar closes: the row only loses its text. A line stands for a heading. */
 .v-navigation-drawer--rail .nav-section-title {
-  display: none;
+  height: 1px;
+  margin: 10px 8px 12px;
+  padding: 0;
+  overflow: hidden;
+  background: rgba(var(--v-theme-on-surface), 0.12);
+  color: transparent;
 }
 
 .v-navigation-drawer--rail .nav-item-icon {
   margin-right: 0;
 }
 
-.v-navigation-drawer--rail .nav-link a,
-.v-navigation-drawer--rail .nav-group-label {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 12px 0;
-  margin: 0;
-  width: 100%;
-}
-
 .v-navigation-drawer--rail .nav-group-children {
   display: none;
-}
-
-.v-navigation-drawer--rail .nav-items {
-  padding: 8px 0;
-}
-
-.v-navigation-drawer--rail .nav-link,
-.v-navigation-drawer--rail .nav-group {
-  display: flex;
-  justify-content: center;
 }
 
 /* ===== Notification Styles ===== */
@@ -417,4 +463,15 @@ body.dark-mode .qr-adaptive {
    so the buttons on the right stay on screen. Here, not in app.css, which an app may replace. */
 .v-app-bar .v-toolbar-title {
     flex: 0 1 auto;
+}
+
+/* The brand starts where the menu icons do, and the last button ends as far from the edge. */
+@media (min-width: 960px) {
+    .v-app-bar .v-toolbar-title {
+        margin-inline-start: 16px;
+    }
+}
+
+.v-app-bar .v-toolbar__content {
+    padding-inline-end: 14px;
 }

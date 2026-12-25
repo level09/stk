@@ -1,146 +1,63 @@
 {% extends 'layout.html' %}
-{% block css %}
-{% endblock %}
 {% block content %}
-
     <div class="stk-page">
         <header class="stk-head">
             <h1>Activity</h1>
+            <v-text-field
+                v-model="search"
+                density="compact"
+                label="Search people, actions, items"
+                prepend-inner-icon="ti ti-search"
+                hide-details
+                single-line
+                class="stk-search"
+                @update:model-value="load()"
+            ></v-text-field>
         </header>
 
-            <v-data-table-server
-                :headers="headers"
-                :items="items"
-                :items-length="itemsLength"
-                :loading="loading"
-                no-data-text="Changes people make in the app show up here"
-                :hide-default-footer="itemsLength <= 25"
-                :page="options.page"
-                :items-per-page="options.itemsPerPage"
-                @update:options="refresh"
-                show-expand
-                expand-on-click
-                hover
-            >
-                <template v-slot:item.data="{ item }">
-                    <div class="text-truncate" style="max-width: min(420px, 50vw)">${summary(item.data)}</div>
-                </template>
-
-                <template v-slot:expanded-row="{ columns, item }">
-                    <tr>
-                        <td :colspan="columns.length" class="py-4">
-                            <table v-if="details(item.data).rows.length" class="w-100 text-left" style="overflow-wrap: anywhere">
-                                <thead v-if="details(item.data).changed">
-                                    <tr><th class="pa-2">Field</th><th class="pa-2">Before</th><th class="pa-2">After</th></tr>
-                                </thead>
-                                <tbody>
-                                    <tr v-for="row in details(item.data).rows" :key="row.label">
-                                        <td class="pa-2 text-medium-emphasis" style="width: 200px">${row.label}</td>
-                                        <td v-if="details(item.data).changed" class="pa-2" style="white-space: pre-wrap">${row.before}</td>
-                                        <td class="pa-2" style="white-space: pre-wrap">${row.value}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                            <div v-else class="text-medium-emphasis pa-2">${summary(item.data)}</div>
-                            <v-btn v-if="item.data" class="mt-2" size="small" variant="text" @click="copyJson(item.data)">
-                                <template v-slot:prepend><i class="ti ti-copy"></i></template>
-                                Copy JSON
-                            </v-btn>
-                        </td>
-                    </tr>
-                </template>
-            </v-data-table-server>
+        <activity-feed v-if="items.length" :items="items"></activity-feed>
+        <p v-else-if="failed" class="stk-panel stk-empty">The activity log did not load. Reload the page to try again.</p>
+        <p v-else-if="loaded" class="stk-panel stk-empty">${search ? 'Nothing matches your search' : 'Changes people make in the app show up here'}</p>
+        <v-btn v-if="items.length < total" variant="outlined" class="mt-4" :loading="loading" @click="load(page + 1)">Show older</v-btn>
     </div>
+{% endblock %}
 
-    <v-snackbar size="small" class="d-flex" v-model="snackBar" rounded="pill" elevation="25">
-        ${snackMessage}
-        <template v-slot:actions>
-            <v-btn @click="snackBar=false" icon="ti ti-x" class="ml-auto" variant="text" size="small"></v-btn>
-        </template>
-    </v-snackbar>
-
-{% endblock %} {% block js %}
+{% block js %}
     <script src="{{ url_for('static', filename='js/activity.js') }}"></script>
-
     <script>
-        const {createApp} = Vue;
-        const {createVuetify} = Vuetify;
-
-        const vuetify = createVuetify(config.vuetifyConfig);
-
-        window.app = createApp({
+        window.app = Vue.createApp({
             mixins: [layoutMixin],
+            components: {ActivityFeed: StkActivityFeed},
             data() {
-                return {
-                    snackBar: false,
-                    snackMessage: "",
-                    items: [],
-                    itemsLength: 0,
-                    loading: true,
-                    options: {
-                        page: 1,
-                        itemsPerPage: 25
-                    },
-                    headers: [
-                        {title: 'User', value: 'user', sortable: false},
-                        {title: 'Action', value: 'action', sortable: false, cellProps: {class: 'text-no-wrap'}},
-                        {title: 'Date', value: 'created_at', sortable: false, cellProps: {class: 'text-no-wrap'}},
-                        {title: 'Details', value: 'data', sortable: false}
-                    ]
-                };
+                return {items: [], total: 0, page: 1, search: '', loading: false, loaded: false, failed: false};
             },
-
             mounted() {
-                // No refresh on mount
+                this.load();
             },
-            delimiters: config.delimiters,
-
             methods: {
-                showSnack(message) {
-                    this.snackMessage = message;
-                    this.snackBar = true;
-                },
-
-                refresh(options) {
-                    // Use options from parameter or component state
-                    if (options) {
-                        // Update options with the values from the event
-                        this.options = {
-                            ...this.options,
-                            page: options.page,
-                            itemsPerPage: options.itemsPerPage
-                        };
-                    }
-                    
-                    // Make API request with pagination parameters
+                async load(page = 1) {
+                    const search = this.search;
                     this.loading = true;
-                    axios.get(`/api/activities?page=${this.options.page}&per_page=${this.options.itemsPerPage}`)
-                        .then(res => {
-                            this.items = res.data.items;
-                            this.itemsLength = res.data.total;
-                            // Update itemsPerPage from API response if provided
-                            if (res.data.perPage) {
-                                this.options.itemsPerPage = res.data.perPage;
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Error fetching activities:', error);
-                            this.showSnack('Failed to load activities');
-                        })
-                        .finally(() => { this.loading = false; });
-                },
-
-                ...stkActivity,
-
-                copyJson(data) {
-                    navigator.clipboard.writeText(JSON.stringify(data, null, 2))
-                        .then(() => this.showSnack('Copied'))
-                        .catch(() => this.showSnack('Could not copy'));
+                    this.failed = false;
+                    try {
+                        const {data} = await axios.get('/api/activities', {params: {page, per_page: 50, search}});
+                        if (search !== this.search) return;  // a later keystroke already asked again
+                        this.items = page === 1 ? data.items : [...this.items, ...data.items];
+                        this.total = data.total;
+                        this.page = page;
+                        this.loaded = true;
+                    } catch (error) {
+                        console.error('Error fetching activities:', error);
+                        this.failed = true;
+                    } finally {
+                        this.loading = false;
+                    }
                 }
-            }
+            },
+            delimiters: config.delimiters
         });
 
         registerStkComponents(app);
-        app.use(vuetify).mount("#app");
+        app.use(Vuetify.createVuetify(config.vuetifyConfig)).mount('#app');
     </script>
-{% endblock %} 
+{% endblock %}

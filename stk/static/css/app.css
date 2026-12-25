@@ -46,7 +46,7 @@ h1, h2,
 
 .v-toolbar-title,
 .v-card-title {
-    font-weight: 650;
+    font-weight: 600;
 }
 
 /* ===== Ground and sheet ===== */
@@ -112,20 +112,59 @@ h1, h2,
     background: transparent;
 }
 
+.v-dialog .v-card-title,
+.v-dialog .v-toolbar-title {
+    font-size: 1rem;
+    line-height: 24px;
+}
+
+.v-dialog .v-toolbar-title {
+    margin-inline-start: 24px;
+}
+
+.v-dialog .v-card > .v-card-text {
+    padding: 8px 24px 16px;
+}
+
 .v-dialog .v-card-actions {
-    padding: 0 24px 20px;
+    padding: 0 24px 24px;
 }
 
 /* ===== Buttons ===== */
 .v-btn {
     border-radius: var(--radius-control);
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: 0;
     text-transform: none;
 }
 
-.v-btn--icon {
-    border-radius: var(--radius-control);
+/* Every button is 32px high; `large`, for sign-in, is 40. */
+.v-btn--size-small,
+.v-btn--size-default {
+    --v-btn-height: 32px;
+    --v-btn-size: 0.875rem;
+}
+
+.v-btn--size-small:not(.v-btn--icon),
+.v-btn--size-default:not(.v-btn--icon) {
+    padding: 0 12px;
+}
+
+.v-btn--size-large {
+    --v-btn-height: 40px;
+    --v-btn-size: 0.875rem;
+}
+
+.v-btn--icon.v-btn--size-small,
+.v-btn--icon.v-btn--size-default {
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+}
+
+.v-btn--icon .v-icon,
+.v-field .v-icon {
+    font-size: 18px;
 }
 
 .v-btn--variant-elevated {
@@ -133,7 +172,34 @@ h1, h2,
 }
 
 .v-btn--variant-outlined {
-    border-color: rgba(var(--v-theme-on-surface), 0.24);
+    border-color: rgba(var(--v-theme-on-surface), 0.2);
+}
+
+/* A choice of one: a track, and a raised piece on the one chosen. */
+.v-btn-toggle.v-btn-group {
+    gap: 2px;
+    height: 32px;
+    padding: 2px;
+    border-radius: var(--radius-control);
+    background: rgba(var(--v-theme-on-surface), 0.07);
+}
+
+.v-btn-toggle > .v-btn.v-btn {
+    height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: calc(var(--radius-control) - 2px);
+    color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.v-btn-toggle > .v-btn.v-btn--active {
+    background: rgb(var(--v-theme-surface));
+    color: rgb(var(--v-theme-on-surface));
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.v-btn-toggle > .v-btn.v-btn--active > .v-btn__overlay {
+    opacity: 0;
 }
 
 /* ===== Inputs ===== */
@@ -141,15 +207,63 @@ h1, h2,
     border-radius: var(--radius-control);
 }
 
+.v-input--density-default {
+    --v-input-control-height: 40px;
+    --v-input-padding-top: 8px;
+}
+
+.v-input--density-default .v-field--variant-outlined {
+    --v-field-padding-bottom: 8px;
+}
+
+/* Room for the label above chips. */
+.v-input .v-field:has(.v-chip) .v-field__input {
+    padding-top: 12px;
+}
+
+/* Beside a button, a field is as high as the button. */
+.stk-head .v-input {
+    --v-input-control-height: 32px;
+    --v-input-padding-top: 4px;
+}
+
+.stk-head .v-field--variant-outlined {
+    --v-field-padding-bottom: 4px;
+}
+
+@media (min-width: 600px) {  /* a phone zooms in on a field with smaller text */
+    .v-field__input,
+    .v-field .v-label,
+    .v-selection-control .v-label {
+        font-size: 0.875rem;
+    }
+}
+
 /* ===== Tables ===== */
 .v-table {
+    --v-table-header-height: 40px;
+    --v-table-row-height: 48px;
     background: transparent;
 }
 
-.v-data-table th {
-    color: rgba(var(--v-theme-on-surface), 0.7);
+.v-data-table .v-table__wrapper thead th {
+    background: rgb(var(--v-theme-surface-light));
     font-size: 0.8125rem;
     font-weight: 500;
+}
+
+.v-data-table .v-data-table-rows-no-data,
+.v-data-table .v-data-table-rows-loading {
+    color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.v-data-table .v-data-table-rows-no-data:hover > td {
+    background: none;
+}
+
+/* The last icon's edge, not its button's, lines up with the text column. */
+.v-data-table td:last-child:has(.v-btn--icon) {
+    padding-inline-end: 8px;
 }
 
 .v-chip {

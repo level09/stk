@@ -28,7 +28,7 @@
     <v-layout class="rounded rounded-md">
         {% block app_bar %}
         <!-- App Bar -->
-        <v-app-bar density="comfortable" flat>
+        <v-app-bar density="compact" flat>
             {% if current_user.is_authenticated and self.sidebar()|trim %}
             <v-btn icon variant="text" @click="drawer = !drawer" class="d-md-none">
                 <i class="ti ti-menu-2" style="font-size: 24px;"></i>
@@ -55,18 +55,18 @@
             <notification-dropdown ref="notifications"></notification-dropdown>
             {% endif %}
 
-            <!-- Connection Status -->
-            <v-tooltip :text="wsConnected ? 'Real-time connected' : 'Reconnecting...'" location="bottom">
+            <!-- Connection status, only while it is lost -->
+            <v-tooltip v-if="wsLost" text="Live updates are reconnecting" location="bottom">
                 <template v-slot:activator="{ props }">
-                    <div v-bind="props" :style="{width: '8px', height: '8px', borderRadius: '50%', backgroundColor: wsConnected ? '#4caf50' : '#9e9e9e', transition: 'background-color 0.3s'}" class="mr-1"></div>
+                    <i v-bind="props" class="ti ti-plug-connected-x mx-2" style="font-size: 18px;"></i>
                 </template>
             </v-tooltip>
 
             <!-- User Menu -->
             <v-menu :close-on-content-click="false" location="bottom end" transition="fade-transition">
                 <template v-slot:activator="{ props }">
-                    <v-btn v-bind="props" icon variant="text" size="small" class="ml-1">
-                        <v-avatar color="primary" size="32">
+                    <v-btn v-bind="props" icon variant="text" size="small" aria-label="Your account">
+                        <v-avatar color="primary" size="28">
                             <span v-pre class="text-body-medium">{{ current_user.name[:2]|upper if current_user.name else 'U' }}</span>
                         </v-avatar>
                     </v-btn>
@@ -111,7 +111,7 @@
         {% block sidebar %}
         {% if current_user.is_authenticated %}
         <!-- Navigation Drawer (authenticated users only) -->
-        <v-navigation-drawer v-model="drawer" :rail="isNavCollapsed" :rail-width="64" width="236">
+        <v-navigation-drawer v-model="drawer" :rail="isNavCollapsed" :rail-width="48" width="240">
             <!-- Navigation Items -->
             <ul class="nav-items" style="overflow-y: auto; flex: 1;">
                 <component
@@ -122,7 +122,7 @@
                 />
             </ul>
             <template v-slot:append>
-                <div v-if="!isMobile" class="pa-3">
+                <div v-if="!isMobile" class="pa-2">
                     <v-btn
                         icon
                         variant="text"
@@ -131,7 +131,7 @@
                         :title="isNavCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
                         :aria-label="isNavCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
                     >
-                        <i :class="isNavCollapsed ? 'ti ti-layout-sidebar-left-expand' : 'ti ti-layout-sidebar-left-collapse'" style="font-size: 20px;"></i>
+                        <i :class="isNavCollapsed ? 'ti ti-layout-sidebar-left-expand' : 'ti ti-layout-sidebar-left-collapse'" style="font-size: 18px;"></i>
                     </v-btn>
                 </div>
             </template>
@@ -220,6 +220,7 @@
                 isMobile: window.innerWidth < 960,
                 navItems: typeof stkNavigation !== 'undefined' ? stkNavigation : [],
                 wsConnected: false,
+                wsLost: false,
                 _ws: null,
                 _wsRetry: 1000,
             };
@@ -248,9 +249,10 @@
                 const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
                 const ws = new WebSocket(`${proto}//${location.host}/ws`);
                 this._ws = ws;
-                ws.onopen = () => { this.wsConnected = true; this._wsRetry = 1000; };
+                ws.onopen = () => { this.wsConnected = true; this.wsLost = false; this._wsRetry = 1000; };
                 ws.onclose = () => {
                     this.wsConnected = false;
+                    this.wsLost = true;
                     setTimeout(() => this._connectWs(), Math.min(this._wsRetry *= 1.5, 30000));
                 };
                 ws.onmessage = (e) => {

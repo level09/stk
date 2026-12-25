@@ -18,7 +18,7 @@ const NotificationDropdown = {
             offset-x="-2"
             offset-y="-2"
           >
-            <i class="ti ti-bell" style="font-size: 22px;"></i>
+            <i class="ti ti-bell" style="font-size: 18px;"></i>
           </v-badge>
         </v-btn>
       </template>

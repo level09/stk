@@ -25,12 +25,13 @@ async def add_header(response):
 @portal.route("/dashboard/")
 async def dashboard():
     is_admin = current_user.has_role("admin")
+    activity, _ = await Activity.recent(
+        8, user_id=None if is_admin else current_user.id
+    )
     return await render_template(
         "dashboard.html",
         attention=await _attention(is_admin),
-        activity=await Activity.recent(
-            8, user_id=None if is_admin else current_user.id
-        ),
+        activity=activity,
         is_admin=is_admin,
     )
 

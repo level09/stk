@@ -97,14 +97,19 @@ const config = {
                 rounded: 'sm'
             },
             VCard: {
-                elevation: 0
+                elevation: 0,
+                rounded: 0
             },
             VMenu: {
                 offset: 10
             },
             VBtn: {
                 variant: 'elevated',
-                size: 'small'
+                size: 'small',
+                rounded: 0
+            },
+            VDialog: {
+                rounded: 0
             },
             VToolbar: {
                 elevation: 0

@@ -1,17 +1,17 @@
 {% extends 'layout.html' %}
 
 {% block content %}
-<div class="stk-page stk-page-narrow">
+<div class="stk-page">
     <header class="stk-head">
         <h1>Security</h1>
         <p>How you sign in, and how you get back in.</p>
     </header>
 
     {% if chosen_method == "authenticator" %}
-    <section class="stk-section">
+    <section class="stk-section stk-form">
         <h2>1. Scan this code</h2>
         <p class="stk-muted mb-4">Open your authenticator app, such as Google Authenticator, Authy or 1Password, and scan it.</p>
-        <img width="200" height="200" alt="QR code" src="{{ authr_qrcode }}" class="qr-adaptive mb-4">
+        <img width="200" height="200" alt="QR code" src="{{ authr_qrcode }}" class="stk-panel qr-adaptive mb-4">
         <v-text-field
             readonly
             label="Or type this key into the app"
@@ -22,7 +22,7 @@
         ></v-text-field>
     </section>
 
-    <section class="stk-section">
+    <section class="stk-section stk-form">
         <h2>2. Enter the code it shows</h2>
         <form id="verify-form" action="{{ url_for_security('two_factor_setup') }}" method="post">
             {{ two_factor_setup_form.hidden_tag() }}
@@ -40,7 +40,7 @@
         </form>
     </section>
     {% else %}
-    <ul class="stk-rows">
+    <ul class="stk-panel stk-rows">
         <li>
             <div class="stk-grow">
                 <div class="font-weight-medium">Password</div>

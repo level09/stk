@@ -26,6 +26,7 @@ from sqlalchemy import (
     UniqueConstraint,
     delete,
     func,
+    or_,
     select,
 )
 from sqlalchemy.orm import declared_attr, relationship, validates
@@ -250,17 +251,34 @@ class Activity(Base):
         return activity
 
     @classmethod
-    async def recent(cls, limit, offset=0, user_id=None):
-        """The newest entries as dicts, everyone's or one user's."""
+    async def recent(cls, limit, offset=0, user_id=None, search=""):
+        """The newest entries as dicts with the total, optionally one user's or matching."""
         query = select(cls, User).outerjoin(User, cls.user_id == User.id)
         if user_id is not None:
             query = query.where(cls.user_id == user_id)
+        if search:
+            # Whatever the feed names: the action, the person, or the item it was done to.
+            records = (cls.data, cls.data["old"], cls.data["new"])
+            names = [
+                record[key].as_string()
+                for record in records
+                for key in ("name", "title", "email", "target_user")
+            ]
+            query = query.where(
+                or_(
+                    *(
+                        column.icontains(search, autoescape=True)
+                        for column in (cls.action, User.name, User.email, *names)
+                    )
+                )
+            )
+        total = await g.db_session.scalar(query.with_only_columns(func.count()))
         result = await g.db_session.execute(
             query.order_by(cls.created_at.desc(), cls.id.desc())
             .offset(offset)
             .limit(limit)
         )
-        return [
+        items = [
             {
                 "id": entry.id,
                 "user": user.display_name if user else f"User ID: {entry.user_id}",
@@ -270,6 +288,7 @@ class Activity(Base):
             }
             for entry, user in result.all()
         ]
+        return items, total
 
 
 class Session(Base):

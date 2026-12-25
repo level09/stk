@@ -70,7 +70,7 @@ stk's pages and `stk new` share a few classes from `layout.css`, so a page of yo
         <p>One optional line under the title.</p>
     </header>
     <!-- a table, or rows: -->
-    <ul class="stk-rows">
+    <ul class="stk-panel stk-rows">
         <li>
             <div class="stk-grow">Reminders <div class="stk-muted">Sent after 14 days</div></div>
             <span class="stk-state stk-state-on">On</span>
@@ -80,7 +80,9 @@ stk's pages and `stk new` share a few classes from `layout.css`, so a page of yo
 </div>
 ```
 
-`stk-page-narrow` suits forms and settings, `stk-section` spaces a second block under its own `h2`, `stk-code` holds a payload or key. Give a table `:loading` and a `no-data-text` that says what will appear there.
+Everything sits on one scale: steps of 4px, 14px text on 20px lines, 32px buttons and menu rows, 40px fields and table heads. Every page is `--page-width` wide (1120px) and its title starts at the same place, so do not size or centre a page yourself.
+
+`stk-panel` is the outline around a list, `stk-form` keeps fields to 400px, `stk-section` spaces a second block under its own `h2`, `stk-code` holds a payload or key. Give a table `:loading` and a `no-data-text` that says what will appear there.
 
 ## Pages written inside the template
 
