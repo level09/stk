@@ -3,7 +3,7 @@ title: "Making It Yours"
 description: "Turn stk into your product without editing its templates"
 ---
 
-A new app starts in stkit's colours: ink, bone and one green. Its mark is drawn from its name, so two apps never look the same in a row of browser tabs, and the type is the system's. You, or your coding agent, design the rest from the product's idea. Never copy stk's templates to restyle them: a copy stops receiving framework fixes.
+A new app starts in stkit's colours: ink, bone and one green. Its logo is its first letter on a green tile beside its name, its icon is the same tile, and the type is the system's. You, or your coding agent, design the rest from the product's idea. Never copy stk's templates to restyle them: a copy stops receiving framework fixes.
 
 | What | Where |
 |---|---|
@@ -40,9 +40,9 @@ Draw it as SVG: one simple shape taken from what the product does, never a stock
 
 For an image file, put it under `myapp/static/img/` and add `class="logo-adaptive"` if it is dark on light: dark mode inverts it.
 
-The icon link lives in `_head.html`. Without your own `_head.html`, stk uses `myapp/static/img/favicon.ico` if you have one, else the drawn mark, or the first letter of `APP_NAME` once you have your own `_brand.html`.
+The icon link lives in `_head.html`. Without your own `_head.html`, stk uses `myapp/static/img/favicon.ico` if you have one, else the first letter of `APP_NAME`.
 
-The drawn mark (`app_mark()` in a template) and the dark frame around the page belong to an app without a logo. Your own `_brand.html` ends both: the bar and sidebar then follow the theme's `background`.
+The green tile and the dark frame around the page belong to an app without a logo. Your own `_brand.html` ends both: the bar and sidebar then follow the theme's `background`.
 
 ## Typeface and colours
 
@@ -67,4 +67,4 @@ Set both themes: `background` is the bar and sidebar, `surface` is the page. Cor
 
 ## Sign-in panel
 
-A panel in your primary colour (a quiet surface in dark mode) sits beside the sign-in and sign-up forms. It shows the drawn mark, your tagline, or `myapp/static/img/auth-bg.webp` if you have that photo. With your own `_brand.html` and neither a tagline nor a photo, the form stands alone. `_auth_panel.html` replaces the panel's content and leaves the forms, passkeys and OAuth to stk.
+With a tagline, a panel in your primary colour (a quiet surface in dark mode) sits beside the sign-in and sign-up forms, over `myapp/static/img/auth-bg.webp` if you have that photo. Without either, the form stands alone. `_auth_panel.html` replaces the panel's content and leaves the forms, passkeys and OAuth to stk.

@@ -1,4 +1,5 @@
-<span class="brand">
-    <span class="brand-mark" style="width: {{ brand_size|default(40) * 3 // 5 }}px">{{ app_mark() }}</span>
-    <span v-pre class="brand-name" style="font-size: {{ brand_size|default(40) // 2 }}px">{{ config.APP_NAME }}</span>
+{% set size = brand_size|default(40) * 3 // 5 %}
+<span v-pre class="brand">
+    <span class="brand-tile" aria-hidden="true" style="width: {{ size }}px; font-size: {{ size * 5 // 8 }}px">{{ config.APP_NAME|trim|first|upper }}</span>
+    <span class="brand-name" style="font-size: {{ brand_size|default(40) // 2 }}px">{{ config.APP_NAME }}</span>
 </span>

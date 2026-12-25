@@ -5,7 +5,6 @@ import unittest
 import jinja2
 
 from stk.app import Stk
-from stk.identity import mark
 from stk.settings import TestingConfig
 
 
@@ -43,12 +42,13 @@ class BrandingTests(unittest.IsolatedAsyncioTestCase):
             html = await self.page(path)
             with self.subTest(path):
                 self.assertIn(">Acme</span>", html)
-                self.assertIn(mark("Acme"), html)
-                self.assertIn("data:image/svg+xml,%3Csvg", html)
+                self.assertRegex(html, r'class="brand-tile"[^>]*>A</span>')
+                self.assertIn("%3EA%3C/text", html)
+                self.assertNotIn('class="auth-panel', html)
                 for trace in ("stk.svg", "auth-bg", "Swift.", "googleapis", "stkit"):
                     self.assertNotIn(trace, html)
 
-    async def test_a_logo_of_its_own_ends_the_drawn_mark(self):
+    async def test_a_logo_of_its_own_ends_the_default_look(self):
         with tempfile.TemporaryDirectory() as folder:
             pathlib.Path(folder, "_brand.html").write_text("<b>logo</b>")
             app = Stk(__name__, config=AcmeConfig)
@@ -61,12 +61,8 @@ class BrandingTests(unittest.IsolatedAsyncioTestCase):
                 with self.subTest(path):
                     self.assertIn("<b>logo</b>", html)
                     self.assertIn("%3EA%3C/text", html)  # the letter icon
-                    for trace in ("#58e08a", 'class="stk-ink"', 'class="auth-panel'):
+                    for trace in ("brand-tile", "58e08a", 'class="stk-ink"'):
                         self.assertNotIn(trace, html)
-
-    def test_a_mark_depends_on_the_name_only(self):
-        self.assertEqual(mark("Acme"), mark(" acme "))
-        self.assertEqual(len({mark(f"App {n}") for n in range(20)}), 20)
 
     async def test_the_tagline_fills_the_panel(self):
         html = await self.page("/login", APP_TAGLINE="Paid on time.")
@@ -86,3 +82,4 @@ class BrandingTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_name_with_markup_is_escaped(self):
         html = await self.page("/login", APP_NAME="<b>Acme")
         self.assertNotIn("<b>Acme", html)
+        self.assertIn("%26lt%3B%3C/text", html)

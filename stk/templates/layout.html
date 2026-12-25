@@ -25,7 +25,7 @@
 <body class="{% block body_class %} {% endblock %}">
 {% block body_start %}{% endblock %}
 {# Until the app has its own logo, stk's look: a dark frame around the page in both themes. #}
-{% set frame = 'theme="dark"'|safe if app_mark() else '' %}
+{% set frame = 'theme="dark"'|safe if not own_brand() else '' %}
 <v-app{% if frame %} class="stk-ink"{% endif %} id="app" v-cloak>
     <v-layout class="rounded rounded-md">
         {% block app_bar %}

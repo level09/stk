@@ -50,13 +50,15 @@ h1, h2,
     gap: 10px;
 }
 
-.brand-mark {
-    color: rgb(var(--v-theme-on-surface));
-}
-
-.brand-mark svg {
-    display: block;
-    color: inherit;
+.brand-tile {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: var(--radius-control);
+    background: #58e08a;
+    color: #0a0b0d;
+    font-weight: 700;
+    line-height: 1;
 }
 
 .v-toolbar-title,

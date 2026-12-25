@@ -1,6 +1,6 @@
 /**
  * stk Framework - Central Configuration
- * Ink, bone and one green, which is only for the mark, actions and the active item on ink
+ * Ink, bone and one green, which is only for the logo tile, actions and the active item on ink
  */
 
 // The theme a page starts in, so a dark page never renders light and animates to dark:
