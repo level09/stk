@@ -12,35 +12,22 @@
         height: 100vh;
         min-height: 100vh;
     }
-    .auth-image {
-        background-image: url('{{ url_for('static', filename='img/auth-bg.webp') }}');
-        background-size: cover;
-        background-position: center;
-        height: 100vh;
-    }
-    .auth-overlay {
-        background-color: rgba(0, 0, 0, 0.5);
-        height: 100%;
-    }
-    @media (max-width: 960px) {
-        .auth-image {
-            height: 40vh;
-        }
-    }
 </style>
 {% endblock %}
 
 {% block content %}
+{% set auth_panel %}{% include "_auth_panel.html" %}{% endset %}
+{% set auth_panel = auth_panel|trim %}
     <div id="app" v-cloak>
         <v-container fluid class="pa-0 ma-0 h-100" style="height: 100vh;">
             <v-row no-gutters style="height: 100vh;">
                 <!-- Register Form Column -->
-                <v-col cols="12" md="6" class="d-flex align-center justify-center">
+                <v-col cols="12"{% if auth_panel %} md="6"{% endif %} class="d-flex align-center justify-center">
                     <v-card width="500" elevation="0" class="mx-auto">
                         <v-card-title>
-                            <div class="d-flex align-center ga-3 mb-5">
+                            <div class="mb-5">
                                 {% include "_brand.html" %}
-                                <span class="text-headline-small font-weight-bold">Create an account</span>
+                                <div class="text-headline-small font-weight-bold mt-3">Create an account</div>
                             </div>
                         </v-card-title>
                         
@@ -190,17 +177,9 @@
                     </v-card>
                 </v-col>
                 
-                <!-- Image Column -->
-                <v-col cols="12" md="6" class="auth-image d-none d-md-block">
-                    <v-container fluid class="auth-overlay pa-0 ma-0">
-                        <v-row align="center" justify="center" style="height: 100vh;">
-                            <v-col cols="12" class="text-center">
-                                <div class="text-display-large font-weight-bold text-white">{{ config.APP_TAGLINE }}</div>
-                                {% if config.APP_DESCRIPTION %}<p class="text-body-large text-white mt-4">{{ config.APP_DESCRIPTION }}</p>{% endif %}
-                            </v-col>
-                        </v-row>
-                    </v-container>
-                </v-col>
+                {% if auth_panel %}
+                <v-col cols="12" md="6" class="d-none d-md-block">{{ auth_panel }}</v-col>
+                {% endif %}
             </v-row>
         </v-container>
         

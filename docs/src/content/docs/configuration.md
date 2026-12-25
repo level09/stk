@@ -39,10 +39,10 @@ At runtime the app knows both: `app.root_path` is the app package and `app.insta
 | Variable | Default | Purpose |
 |---|---|---|
 | `APP_NAME` | `stk` | Page titles and exported recovery codes. |
-| `APP_TAGLINE` | `Secure. Scalable. Swift.` | Sign-up panel heading. |
+| `APP_TAGLINE` | empty | Heading of the home page and of the panel beside the sign-in form. Empty means no panel. |
 | `APP_DESCRIPTION` | empty | Sign-up panel text. |
 
-See [Renaming Your App](/branding).
+See [Making It Yours](/branding).
 
 ## Auth and sessions
 

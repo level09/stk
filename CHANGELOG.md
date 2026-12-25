@@ -2,10 +2,12 @@
 
 ## v17.30.0 (2026-12-25)
 
-No migration required.
+No migration required. An app that uses stk's `static/css/app.css` and loads its own fonts in `_head.html` names them in `--font-body` and `--font-heading`. Your own `favicon.ico` and `auth-bg.webp` still show. `static/img/stk.svg` is removed.
 
 - `uv run stk secret set NAME` writes a secret to `.env` from a hidden prompt or piped input, so its value stays out of an agent's chat and the shell history. `uv run stk secret list` shows which names are set, missing or still at the sample value, never a value. Both work while the app cannot start, and startup's "is required" error now names the command. stk now requires python-dotenv 1.2.4.
 - A user added in the admin panel is active unless you switch Active off. The switch started off, so a new user got "Invalid email or password" at login. The password field has a label and states the minimum length.
+- A new app shows its own name, never stk's look. The logo is `APP_NAME`, the icon is its first letter, the home page and the sign-in page carry only your copy, and pages load no web fonts. stk's 1.4 MB logo file, its sign-in photo, the "Secure. Scalable. Swift." tagline and the Google Fonts link are gone from every page.
+- `_auth_panel.html` replaces the panel beside the sign-in and sign-up forms without copying either page. `--font-body` and `--font-heading` set the typeface.
 
 ## v17.29.0 (2026-12-25)
 

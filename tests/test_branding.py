@@ -1,4 +1,5 @@
 import pathlib
+import tempfile
 import unittest
 
 from stk.app import Stk
@@ -25,11 +26,41 @@ class BrandingTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("framework for the next decade", html)
         self.assertIn('rel="icon"', html)  # from stk's _head.html
 
-    def test_logo_lives_in_brand_partial(self):
-        templates = pathlib.Path(__file__).parent.parent / "stk" / "templates"
-        offenders = [
-            str(p.relative_to(templates))
-            for p in templates.rglob("*.html")
-            if p.name != "_brand.html" and "stk.svg" in p.read_text()
-        ]
-        self.assertEqual(offenders, [])
+    async def page(self, path, folder=None, **settings):
+        config = type("C", (TestingConfig,), {"APP_NAME": "Acme", **settings})
+        app = Stk(__name__, config=config)
+        if folder:
+            app.static_folders.insert(0, folder)
+        response = await app.test_client().get(path)
+        self.assertEqual(response.status_code, 200)
+        return await response.get_data(as_text=True)
+
+    async def test_a_new_app_shows_nothing_of_stk(self):
+        for path in ("/", "/login"):
+            html = await self.page(path)
+            with self.subTest(path):
+                self.assertIn(">Acme</span>", html)
+                self.assertIn("%3EA%3C/text", html)
+                for trace in ("stk.svg", "auth-bg", "Swift.", "googleapis", "stkit"):
+                    self.assertNotIn(trace, html)
+                self.assertNotIn("bg-primary", html)
+
+    async def test_the_tagline_fills_the_panel(self):
+        html = await self.page("/login", APP_TAGLINE="Paid on time.")
+        self.assertIn("bg-primary", html)
+        self.assertIn("Paid on time.", html)
+
+    async def test_an_apps_own_icon_and_photo_still_show(self):
+        with tempfile.TemporaryDirectory() as folder:
+            image = pathlib.Path(folder, "img")
+            image.mkdir()
+            (image / "favicon.ico").write_bytes(b"x")
+            (image / "auth-bg.webp").write_bytes(b"x")
+            html = await self.page("/login", folder)
+        self.assertIn("/static/img/favicon.ico?v=", html)
+        self.assertIn("/static/img/auth-bg.webp?v=", html)
+
+    async def test_a_name_with_markup_is_escaped(self):
+        html = await self.page("/login", APP_NAME="<b>Acme")
+        self.assertNotIn("<b>Acme", html)
+        self.assertIn("%26lt%3B%3C/text", html)

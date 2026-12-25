@@ -269,6 +269,14 @@ def register_static_versioning(app):
                 raise FileNotFoundError(f"no static file {values['filename']}")
             values["v"] = _static_digest(path, path.stat().st_mtime_ns)
 
+    def own_static(filename):
+        """URL of a static file the app ships itself, or None for stk's or none."""
+        path = app.static_file(filename)
+        if path and not path.is_relative_to(Path(__file__).parent):
+            return url_for("static", filename=filename)
+
+    app.jinja_env.globals["own_static"] = own_static
+
     def _digest_of(filename):
         path = app.static_file(filename)
         return path and _static_digest(path, path.stat().st_mtime_ns)

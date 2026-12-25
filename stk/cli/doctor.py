@@ -334,6 +334,7 @@ def _check_repl():
 OVERRIDE_SLOTS = (
     "_brand.html",
     "_head.html",
+    "_auth_panel.html",
     "index.html",
     "dashboard.html",
     "css/app.css",  # stk's look, which a themed app replaces

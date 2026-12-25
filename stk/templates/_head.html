@@ -1,4 +1,10 @@
 {# Every layout includes this in <head>, outside any block a page can empty. An app's own
    myapp/templates/_head.html replaces this one: put its favicon, fonts, tokens and scripts there. #}
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700;800&family=Be+Vietnam+Pro:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
+{% set favicon = own_static('img/favicon.ico') %}
+{% if favicon %}
+<link rel="icon" href="{{ favicon }}">
+{% else %}
+{# The app's first letter, until it has an icon of its own. #}
+{% set letter = config.APP_NAME|trim|first|upper|e|string|urlencode %}
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a1a1a'/%3E%3Ctext x='16' y='23' font-family='system-ui,sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23fff'%3E{{ letter }}%3C/text%3E%3C/svg%3E">
+{% endif %}

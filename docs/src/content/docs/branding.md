@@ -1,9 +1,20 @@
 ---
-title: "Renaming Your App"
-description: "Turn stk into your product without editing templates"
+title: "Making It Yours"
+description: "Turn stk into your product without editing its templates"
 ---
 
-An app built on stk keeps the framework's templates and changes three settings and two files of its own. Never copy stk's templates to search and replace "stk": a copy stops receiving framework fixes.
+A new app is plain on purpose: its name is the logo, its first letter is the icon, the type is the system's, and there is no artwork. You, or your coding agent, design the rest from the product's idea. Never copy stk's templates to restyle them: a copy stops receiving framework fixes.
+
+| What | Where |
+|---|---|
+| Name, tagline, description | `APP_NAME`, `APP_TAGLINE`, `APP_DESCRIPTION` on your `Config` or in `.env` |
+| Logo | `myapp/templates/_brand.html` |
+| Icon, typeface, scripts | `myapp/templates/_head.html` |
+| Colours, component defaults | `configureApp(config)` in a script loaded from `_head.html` |
+| Panel beside the sign-in form | `myapp/templates/_auth_panel.html` |
+| Home page | `myapp/templates/index.html` |
+
+Then look at both themes in a browser: `uv run stk smoke` writes `.stk/smoke/dashboard.png` and `.stk/smoke/dashboard-dark.png`.
 
 ## Name and copy
 
@@ -13,14 +24,43 @@ APP_TAGLINE=Invoices that send themselves.
 APP_DESCRIPTION=Acme chases late payments so you do not have to.
 ```
 
-`APP_NAME` is the page title, the author meta tag, and the heading on exported recovery codes. `APP_TAGLINE` and `APP_DESCRIPTION` fill the sign-in and sign-up panel, and `APP_DESCRIPTION` is every page's meta description (none when empty).
+`APP_NAME` is the page title, the default logo, the author meta tag, and the heading on exported recovery codes. `APP_TAGLINE` heads the home page and the sign-in panel, `APP_DESCRIPTION` sits under it, and `APP_DESCRIPTION` is every page's meta description (none when empty).
 
 The authenticator label is `SECURITY_TOTP_ISSUER`. It is not read from the environment, so set it on the `Config` in your app's `settings.py` to make authenticator apps show your product's name. `stk init` sets `APP_NAME` there already.
 
-## Logo and favicon
+## Logo and icon
 
-- `_brand.html` is the only template that references the logo. Put your own at `myapp/templates/_brand.html`, and the logo file under `myapp/static/img/`; yours win over stk's. Keep `class="logo-adaptive"` if your logo is dark-on-light: dark mode inverts it.
-- `myapp/static/img/favicon.ico` replaces the favicon for every layout. The link lives in `_head.html`, so an app with its own `_head.html` links its favicon there, in any format.
-- `myapp/static/img/auth-bg.webp` replaces the photo beside the sign-in and sign-up forms.
+`_brand.html` is the only template that holds the logo. An inline SVG with `fill="currentColor"` follows both themes. Size it from `brand_size` (40 in the app bar):
 
-Then check both themes in a browser: `uv run stk smoke` writes `.stk/smoke/dashboard.png`.
+```html
+<svg viewBox="0 0 120 32" height="{{ brand_size|default(40) }}" fill="currentColor" role="img" aria-label="{{ config.APP_NAME }}">...</svg>
+```
+
+For an image file, put it under `myapp/static/img/` and add `class="logo-adaptive"` if it is dark on light: dark mode inverts it.
+
+The icon link lives in `_head.html`. Without your own `_head.html`, stk uses `myapp/static/img/favicon.ico` if you have one, else the first letter of `APP_NAME`.
+
+## Typeface and colours
+
+```html
+<!-- myapp/templates/_head.html -->
+<link rel="icon" href="{{ url_for('static', filename='img/icon.svg') }}">
+<style>:root { --font-body: 'Inter', sans-serif; --font-heading: 'Fraunces', serif; }</style>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+```
+
+Load the fonts there too, from your own `static/` if you can. `theme.js` changes the Vuetify theme:
+
+```js
+function configureApp(config) {
+    const {light, dark} = config.vuetifyConfig.theme.themes;
+    light.colors.primary = '#0f5132';
+    dark.colors.primary = '#7ddba3';
+}
+```
+
+Set both themes. For borders, shadows and corners, replace `static/css/app.css` with your own.
+
+## Sign-in panel
+
+With a tagline, a panel in your primary colour sits beside the sign-in and sign-up forms, over `myapp/static/img/auth-bg.webp` if you have that photo. Without either, the form stands alone. `_auth_panel.html` replaces the panel's content and leaves the forms, passkeys and OAuth to stk.

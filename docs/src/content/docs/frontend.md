@@ -166,7 +166,7 @@ Templates and static files resolve app first, then each extension's, then stk's,
 
 Override a block rather than copying the layout: a copy stops receiving stk's fixes. Block names are shared by every template in the chain, so a page's own block named like one of these replaces it: an in-page heading block called `title` lands in the browser tab, so call it `heading`. `url_for('static', ...)` versions the file that will actually be served.
 
-App-wide fonts, CSS tokens and scripts go in `myapp/templates/_head.html`. Every layout (`layout.html`, the sign-in page's `auth_layout.html`, and `login-layout.html` for the other security pages) includes it in `<head>`, outside any block, so it stays on pages that empty `css` or replace every block. Yours replaces stk's, which holds only the favicon and stk's Google Fonts links, so put your favicon (and any fonts) there too.
+App-wide fonts, CSS tokens and scripts go in `myapp/templates/_head.html`. Every layout (`layout.html`, the sign-in page's `auth_layout.html`, and `login-layout.html` for the other security pages) includes it in `<head>`, outside any block, so it stays on pages that empty `css` or replace every block. Yours replaces stk's, which holds only the favicon, so put your favicon there too. stk loads no web fonts: it uses the system typeface, and two CSS variables change it (see [Making It Yours](/branding)).
 
 Two functions a script loaded from `_head.html` can define change stk's frontend without copying its files:
 

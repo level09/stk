@@ -24,7 +24,7 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY")
     # Product name and sign-in copy; apps set these instead of editing templates
     APP_NAME = os.environ.get("APP_NAME", "stk")
-    APP_TAGLINE = os.environ.get("APP_TAGLINE", "Secure. Scalable. Swift.")
+    APP_TAGLINE = os.environ.get("APP_TAGLINE", "")
     APP_DESCRIPTION = os.environ.get("APP_DESCRIPTION", "")
 
     # Unset means SQLite at instance/stk.db, next to the app's package.

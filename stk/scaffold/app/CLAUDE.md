@@ -71,3 +71,10 @@ Product:
 - Rename an app with `APP_NAME` / `APP_TAGLINE` / `APP_DESCRIPTION` and its own `templates/_brand.html` and favicon. Never edit names across templates.
 - Before reporting UI work done, run `uv run stk smoke` and look at a screenshot with real rows. A 200 and green tests do not prove a page renders.
 <!-- END:stk-agent-rules -->
+
+## First build
+
+stk starts plain: the app's name as the logo, a letter as the icon, system type, no artwork. On the first
+build, design the product from its idea: name, copy, colours, typeface, logo, home page and the panel beside
+the sign-in form. `uv run stk docs branding` lists the files. Then look at the home, sign-in and main page in
+light and dark, with realistic rows.

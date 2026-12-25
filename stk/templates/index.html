@@ -1,31 +1,22 @@
 {% extends 'layout.html' %}
 {% block body_class %}home{% endblock %}
 {% block content %}
-    <v-container fluid class="fill-height">
+    <v-container fluid class="d-flex align-center" style="min-height: 70vh">
         <v-row align="center" justify="center">
-            <v-col cols="12" sm="10" md="6" lg="4" class="text-center">
-                <div class="mb-6">{% with brand_size = 120 %}{% include "_brand.html" %}{% endwith %}</div>
-
-                <h1 class="text-headline-large font-weight-bold mb-3">Build faster with stk</h1>
-                <p class="text-body-large text-medium-emphasis mb-8">
-                    An async Python framework for building web applications, on Quart.
-                </p>
-
-                <v-btn color="primary" size="large" href="/register">
-                    Get Started
-                </v-btn>
-                <div class="mt-4 text-body-medium text-medium-emphasis">
-                    Already have an account? <a href="/login" class="text-primary">Sign in</a>
-                </div>
+            <v-col cols="12" sm="10" md="8" lg="6" class="text-center">
+                <h1 v-pre class="text-display-medium font-weight-bold mb-4">{{ config.APP_TAGLINE or config.APP_NAME }}</h1>
+                {% if config.APP_DESCRIPTION %}<p v-pre class="text-body-large text-medium-emphasis mb-8">{{ config.APP_DESCRIPTION }}</p>{% endif %}
+                {% if current_user.is_authenticated %}
+                <v-btn color="primary" size="large" href="/dashboard/">Open dashboard</v-btn>
+                {% else %}
+                <v-btn color="primary" size="large" href="{{ url_for_security('login') }}">Sign in</v-btn>
+                {% if security.registerable %}
+                <v-btn variant="text" size="large" href="{{ url_for_security('register') }}" class="ml-2">Create an account</v-btn>
+                {% endif %}
+                {% endif %}
             </v-col>
         </v-row>
     </v-container>
-
-    <div style="position: fixed; bottom: 24px; left: 0; right: 0;" class="text-center text-body-small text-medium-emphasis">
-        <a href="https://docs.stkit.dev" target="_blank" rel="noopener" class="text-decoration-none">Documentation</a>
-        <span class="mx-2">•</span>
-        <a href="https://github.com/level09/stkit" target="_blank" rel="noopener" class="text-decoration-none">GitHub</a>
-    </div>
 {% endblock %}
 
 {% block js %}

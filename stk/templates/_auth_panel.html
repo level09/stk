@@ -1,0 +1,10 @@
+{# Beside the sign-in and sign-up forms on wide screens. An app's own
+   myapp/templates/_auth_panel.html replaces it; when it renders nothing, the form stands alone. #}
+{% set photo = own_static('img/auth-bg.webp') %}
+{% if photo or config.APP_TAGLINE %}
+<div class="bg-primary d-flex flex-column align-center justify-center text-center h-100 pa-12"
+     {% if photo %}style="background: linear-gradient(rgba(0, 0, 0, .5), rgba(0, 0, 0, .5)), url('{{ photo }}') center / cover; color: #fff !important"{% endif %}>
+    <div v-pre class="text-display-medium font-weight-bold">{{ config.APP_TAGLINE }}</div>
+    {% if config.APP_DESCRIPTION %}<p v-pre class="text-body-large mt-4">{{ config.APP_DESCRIPTION }}</p>{% endif %}
+</div>
+{% endif %}
