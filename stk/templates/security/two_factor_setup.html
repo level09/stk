@@ -1,11 +1,7 @@
 {% extends 'layout.html' %}
 
 {% block content %}
-<div class="stk-page">
-    <header class="stk-head">
-        <h1>Security</h1>
-        <p>How you sign in, and how you get back in.</p>
-    </header>
+<stk-page title="Security" text="How you sign in, and how you get back in.">
 
     {% if chosen_method == "authenticator" %}
     <section class="stk-section stk-form">
@@ -85,7 +81,7 @@
         {% endif %}
     </ul>
     {% endif %}
-</div>
+</stk-page>
 {% endblock %}
 
 {% block js %}

@@ -14,20 +14,19 @@ index 239bc58..52cb9fe 100644
      def to_dict(self) -> dict:
          return {
 diff --git a/shop/note/static/note/index.js b/shop/note/static/note/index.js
-index 827abb5..c29f5f8 100644
+index 92588d3..cbf8768 100644
 --- a/shop/note/static/note/index.js
 +++ b/shop/note/static/note/index.js
-@@ -33,6 +33,10 @@ export default {
-             hover
-             >
+@@ -10,6 +10,9 @@ export default {
+         </template>
  
-+                <template v-slot:item.name="{ item }">
-+                    <a :href="'/notes/' + item.id">{{ item.name }}</a>
-+                </template>
-+
-                 <template v-slot:item.actions="{ item }">
-                     <v-btn icon="ti ti-pencil" size="small" variant="text" title="Edit" aria-label="Edit" @click="editItem(item)"></v-btn>
-                     <v-btn icon="ti ti-trash" size="small" variant="text" title="Delete" aria-label="Delete" @click="deleteItem(item)"></v-btn>
+         <stk-table ref="table" url="/api/notes" :headers="headers" :params="{search}" empty="No notes yet">
++            <template v-slot:item.name="{ item }">
++                <a :href="'/notes/' + item.id">{{ item.name }}</a>
++            </template>
+             <template v-slot:item.actions="{ item }">
+                 <v-btn icon="ti ti-pencil" size="small" variant="text" title="Edit" aria-label="Edit" @click="editItem(item)"></v-btn>
+                 <v-btn icon="ti ti-trash" size="small" variant="text" title="Delete" aria-label="Delete" @click="deleteItem(item)"></v-btn>
 diff --git a/shop/note/static/note/view.js b/shop/note/static/note/view.js
 new file mode 100644
 index 0000000..7ff28aa

@@ -276,7 +276,7 @@ class ActivityLogTest(ServedApp):
         password = "correct-horse-battery-staple"
         self.create_admin("admin@example.com", password)
         self.sign_in("admin@example.com", password)
-        paths = "/dashboard/ /users/ /roles/ /activities/ /jobs/ /tf-setup".split()
+        paths = "/dashboard/ /users/ /roles/ /activities/ /jobs/ /tf-setup /change /wan-register /nope".split()
         titles, heights = set(), set()
         for path in paths:
             self.page.goto(path)

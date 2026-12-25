@@ -32,6 +32,6 @@ class ErrorHandlerTests(unittest.IsolatedAsyncioTestCase):
             page = await response.get_data(as_text=True)
             self.assertIn('id="app" v-cloak', page)
             self.assertIn(".mount('#app')", page)
-            self.assertIn(f">{title}</h1>", page)
+            self.assertIn(f'<stk-page title="{title}"', page)
             self.assertIn(text, page)
             self.assertNotIn("Something broke", page)

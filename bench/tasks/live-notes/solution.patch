@@ -14,20 +14,20 @@ index 239bc58..52cb9fe 100644
      def to_dict(self) -> dict:
          return {
 diff --git a/shop/note/static/note/index.js b/shop/note/static/note/index.js
-index 827abb5..f3630f3 100644
+index 92588d3..541b8c7 100644
 --- a/shop/note/static/note/index.js
 +++ b/shop/note/static/note/index.js
-@@ -120,6 +120,10 @@ export default {
-             }
-         },
+@@ -46,6 +46,10 @@ export default {
+     },
  
+     methods: {
 +        onWsMessage(msg) {
-+            if (msg.type === "notes-changed") this.refresh();
++            if (msg.type === "notes-changed") this.$refs.table.refresh();
 +        },
 +
-         createItem() {
-             this.eitem = {name: "", description: ""};
-             this.edialog = true;
+         showSnack(message) {
+             this.snackMessage = message;
+             this.snackBar = true;
 diff --git a/shop/note/views.py b/shop/note/views.py
 index c46a464..eb7d9a4 100644
 --- a/shop/note/views.py

@@ -51,14 +51,22 @@ class KeyboardControlsTest(unittest.TestCase):
         dialogs = [
             (name, dialog)
             for name, text in sources()
-            for dialog in re.findall(r"<v-dialog.*?</v-dialog>", text, re.S)
+            for dialog in re.findall(r"<stk-dialog.*?</stk-dialog>", text, re.S)
             if FIELD.search(dialog)
         ]
         self.assertGreaterEqual(len(dialogs), 5)
         for name, dialog in dialogs:
             with self.subTest(name):
-                self.assertIn("@submit.prevent", dialog)
-                self.assertIn('type="submit"', dialog)
+                self.assertIn("@submit=", dialog)
+                self.assertIn(' action="', dialog)
+
+    def test_pages_leave_layout_to_the_shared_components(self):
+        for name, text in sources():
+            if name.startswith("static"):
+                continue
+            for own in ('class="stk-page"', 'class="stk-head"', "<v-dialog"):
+                with self.subTest(name, own=own):
+                    self.assertNotIn(own, text)
 
     def test_every_posting_form_with_fields_has_a_submit_button(self):
         for name, text in sources():

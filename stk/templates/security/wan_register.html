@@ -2,12 +2,7 @@
 {% from "security/_macros.html" import render_field_with_errors %}
 
 {% block content %}
-<div class="stk-page">
-    <a class="stk-back" href="{{ url_for_security('two_factor_setup') }}"><i class="ti ti-chevron-left"></i> Security</a>
-    <header class="stk-head">
-        <h1>Passkeys</h1>
-        <p>Sign in without a password, using your fingerprint, device or security key.</p>
-    </header>
+<stk-page title="Passkeys" text="Sign in without a password, using your fingerprint, device or security key." back="{{ url_for_security('two_factor_setup') }}" back-text="Security">
 
     {% if credential_options %}
     <div class="d-flex align-center ga-4">
@@ -63,7 +58,7 @@
     <p class="stk-muted">No passkeys yet.</p>
     {% endif %}
     {% endif %}
-</div>
+</stk-page>
 {% endblock %}
 
 {% block js %}

@@ -5,7 +5,7 @@
 No migration required. Apps with their own `static/css/app.css` keep their look, but get the new sidebar entries, a more compact sidebar and app bar, page layouts and default colours: a dark theme without its own `primary` now has green buttons. An app that overrides `dashboard.html` and reads `stats` must count for itself: the page now gets `attention`, `activity` and `is_admin`.
 
 - stk's screens have a new look: stkit's ink, bone and green, the page as one sheet in a dark frame, thin lines, sentence case, and one scale for every size and gap (steps of 4px, 14px text, 32px buttons and menu rows, 40px fields and table heads). The heavy black borders, hard shadows and capitals are gone. `--radius`, `--radius-control`, `--line` and `--page-width` restyle it beside the font variables.
-- Tables sort. Click a column in Users, Roles, Jobs, Agent tokens or any page `stk new` writes; Users has a search. In your own pages give the header `key` instead of `value` and order the endpoint with `sort_by` from `stk.utils.listing`.
+- Tables sort. Click a column in Users, Roles, Jobs, Agent tokens or any page `stk new` writes; Users has a search. In your own tables give the header `key` instead of `value` and order the endpoint with `sort_by` from `stk.utils.listing`.
 - Users, Roles and generated lists had no fixed order, so a row could repeat on the next page and another go missing. A search from a later page showed an empty table; it now starts at the first page.
 - A new app's logo is its first letter on a green tile beside its name, and its icon is the same tile. The tile and the dark frame go once the app has its own `_brand.html`.
 - The dashboard shows what needs you (jobs that failed this week, an account protected by a password only, missing recovery codes) and the latest activity: everyone's for an admin, your own otherwise. The user, role and log counts, the profile card and the links that repeated the sidebar are gone.
@@ -14,7 +14,7 @@ No migration required. Apps with their own `static/css/app.css` keep their look,
 - One Security page lists password, authenticator app, passkeys and recovery codes. The sidebar has one entry for them instead of three, and Users and Roles are no longer hidden in a group. Members no longer see an empty Administration heading.
 - Tables stack into labelled rows on a phone, say "Loading" until the first rows arrive, say what belongs there when empty, and show the pager only past 25 rows. Jobs opens on all jobs instead of failed ones.
 - Error pages say what happened and link home. They showed a bare number.
-- `stk new` pages use the same layout, documented under "Page layout" in the frontend docs.
+- `<stk-page>`, `<stk-table>` and `<stk-dialog>` hold the layout, list and form behaviour every page repeated. All of stk's pages and `stk new` use them, so they line up; a page you generated before keeps its own markup until you move it over ("Page layout" in the frontend docs).
 
 ## v17.30.0 (2026-12-25)
 

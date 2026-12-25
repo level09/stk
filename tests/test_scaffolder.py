@@ -171,13 +171,14 @@ class RenderPageTests(unittest.TestCase):
     def test_component_template_is_one_plain_string(self):
         # A backtick would end the template string and ${ } would run on load.
         template = self.js.split("template: `")[1].split("`,")[0]
-        self.assertIn("v-data-table-server", template)
+        for part in ("<stk-page ", "<stk-table ", "<stk-dialog "):
+            self.assertIn(part, template)
         self.assertIn("{{ snackMessage }}", template)
         self.assertNotIn("${", template)
         self.assertNotIn("`", template)
 
     def test_urls(self):
-        self.assertIn('axios.get("/api/demo_items"', self.js)
+        self.assertIn('url="/api/demo_items"', self.js)
         self.assertIn("`/api/demo_item/${item.id}`", self.js)
 
     def test_house_rules(self):

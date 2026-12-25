@@ -1,11 +1,6 @@
 {% extends 'layout.html' %}
 {% block content %}
-    <div class="stk-page">
-        <header class="stk-head">
-            <h1>Dashboard</h1>
-            {% if not attention %}<p>Nothing needs your attention.</p>{% endif %}
-        </header>
-
+    <stk-page title="Dashboard"{% if not attention %} text="Nothing needs your attention."{% endif %}>
         {% if attention %}
         <section class="stk-section">
             <h2>Needs attention</h2>
@@ -31,7 +26,7 @@
             <v-btn v-if="activity.length" href="/activities" variant="outlined" class="mt-4">All activity</v-btn>
             {% endif %}
         </section>
-    </div>
+    </stk-page>
 {% endblock %}
 
 {% block js %}

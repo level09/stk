@@ -1,68 +1,37 @@
 {% extends 'layout.html' %}
 {% block content %}
 
-    <div class="stk-page">
-        <header class="stk-head">
-            <h1>Jobs</h1>
-            <v-btn-toggle v-model="status" @update:model-value="refresh({...options, page: 1})" density="compact" variant="outlined" mandatory>
+    <stk-page title="Jobs">
+        <template v-slot:actions>
+            <v-btn-toggle v-model="status" density="compact" variant="outlined" mandatory>
                 <v-btn value="">All</v-btn>
                 <v-btn value="failed">Failed</v-btn>
                 <v-btn value="queued">Queued</v-btn>
                 <v-btn value="running">Running</v-btn>
             </v-btn-toggle>
-        </header>
-
-            <v-data-table-server
-                :headers="headers"
-                :items="items"
-                :items-length="itemsLength"
-                :loading="loading"
-                :no-data-text="status ? `No ${status} jobs` : 'Background work shows up here'"
-                :hide-default-footer="itemsLength <= 25"
-                :page="options.page"
-                :items-per-page="options.itemsPerPage"
-                @update:options="refresh"
-                hover
-            >
-                <template v-slot:item.status="{ item }">
-                    <v-chip size="small" :color="colors[item.status]">${item.status}</v-chip>
-                </template>
-                <template v-slot:item.attempts="{ item }">
-                    ${item.attempts} / ${item.max_attempts}
-                </template>
-                <template v-slot:item.details="{ item }">
-                    <v-btn size="small" variant="text" color="primary" @click="showDetails(item)">
-                        View
-                    </v-btn>
-                </template>
-            </v-data-table-server>
-    </div>
-
-    <v-dialog v-model="detailsDialog" width="800">
-        <v-card v-if="detailsDialog" class="pa-4">
-            <v-card-title class="d-flex align-center">
-                Job ${current.id}: ${current.name}
-                <v-spacer></v-spacer>
-                <v-btn icon="ti ti-x" size="small" variant="text" @click="detailsDialog = false"></v-btn>
-            </v-card-title>
-
-            <v-card-text>
-                <div class="text-title-small mb-2">Payload</div>
-                <pre class="stk-code mb-4"><code>${JSON.stringify(current.payload, null, 2)}</code></pre>
-                <template v-if="current.last_error">
-                    <div class="text-title-small mb-2">Last error</div>
-                    <pre class="stk-code"><code>${current.last_error}</code></pre>
-                </template>
-            </v-card-text>
-        </v-card>
-    </v-dialog>
-
-    <v-snackbar size="small" class="d-flex" v-model="snackBar" rounded="pill" elevation="25">
-        ${snackMessage}
-        <template v-slot:actions>
-            <v-btn @click="snackBar=false" icon="ti ti-x" class="ml-auto" variant="text" size="small"></v-btn>
         </template>
-    </v-snackbar>
+
+        <stk-table url="/api/jobs" :headers="headers" :params="{status}" empty="Background work shows up here">
+            <template v-slot:item.status="{ item }">
+                <v-chip size="small" :color="colors[item.status]">${item.status}</v-chip>
+            </template>
+            <template v-slot:item.attempts="{ item }">
+                ${item.attempts} / ${item.max_attempts}
+            </template>
+            <template v-slot:item.details="{ item }">
+                <v-btn size="small" variant="text" color="primary" @click="showDetails(item)">View</v-btn>
+            </template>
+        </stk-table>
+    </stk-page>
+
+    <stk-dialog v-model="detailsDialog" :title="`Job ${current?.id}: ${current?.name}`" width="800">
+        <div class="text-title-small mb-2">Payload</div>
+        <pre class="stk-code mb-4"><code>${JSON.stringify(current.payload, null, 2)}</code></pre>
+        <template v-if="current.last_error">
+            <div class="text-title-small mb-2">Last error</div>
+            <pre class="stk-code"><code>${current.last_error}</code></pre>
+        </template>
+    </stk-dialog>
 
 {% endblock %} {% block js %}
 
@@ -76,16 +45,7 @@
             mixins: [layoutMixin],
             data() {
                 return {
-                    snackBar: false,
-                    snackMessage: "",
-                    items: [],
-                    itemsLength: 0,
-                    loading: true,
                     status: "",
-                    options: {
-                        page: 1,
-                        itemsPerPage: 25
-                    },
                     detailsDialog: false,
                     current: null,
                     colors: {queued: "info", running: "warning", done: "success", failed: "error"},
@@ -103,27 +63,6 @@
             delimiters: config.delimiters,
 
             methods: {
-                showSnack(message) {
-                    this.snackMessage = message;
-                    this.snackBar = true;
-                },
-
-                refresh(options) {
-                    if (options) this.options = options;
-                    const params = {...tableParams(this.options), status: this.status || undefined};
-                    this.loading = true;
-                    axios.get('/api/jobs', {params})
-                        .then(res => {
-                            this.items = res.data.items;
-                            this.itemsLength = res.data.total;
-                        })
-                        .catch(error => {
-                            console.error('Error fetching jobs:', error);
-                            this.showSnack('Failed to load jobs');
-                        })
-                        .finally(() => { this.loading = false; });
-                },
-
                 showDetails(item) {
                     this.current = item;
                     this.detailsDialog = true;

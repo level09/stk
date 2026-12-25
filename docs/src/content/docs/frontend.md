@@ -60,29 +60,43 @@ The layout shell (app bar, navigation drawer, `v-main`) lives in `layout.html`. 
 
 ## Page layout
 
-stk's pages and `stk new` share a few classes from `layout.css`, so a page of yours lines up with them:
+Build every signed-in page from three components. They own the width, spacing, title row, search field, table behaviour and dialog, so pages line up and a change to the look happens in one place. stk's own pages and `stk new` use nothing else.
 
 ```html
-<div class="stk-page">
-    <header class="stk-head">
-        <h1>Invoices</h1>
-        <v-btn size="default" color="primary">Add invoice</v-btn>
-        <p>One optional line under the title.</p>
-    </header>
-    <!-- a table, or rows: -->
-    <ul class="stk-panel stk-rows">
-        <li>
-            <div class="stk-grow">Reminders <div class="stk-muted">Sent after 14 days</div></div>
-            <span class="stk-state stk-state-on">On</span>
-            <v-btn variant="outlined">Change</v-btn>
-        </li>
-    </ul>
-</div>
+<stk-page title="Invoices" text="One optional line under the title." v-model:search="search">
+    <template v-slot:actions>
+        <v-btn color="primary" @click="createItem">Add invoice</v-btn>
+    </template>
+
+    <stk-table ref="table" url="/api/invoices" :headers="headers" :params="{search, status}" empty="No invoices yet">
+        <template v-slot:item.total="{ item }">{{ item.total }} AED</template>
+    </stk-table>
+</stk-page>
+
+<stk-dialog v-model="dialog" title="New invoice" action="Save" :disabled="!item.name" @submit="save">
+    <v-text-field label="Name" v-model="item.name"></v-text-field>
+</stk-dialog>
 ```
 
-Everything sits on one scale: steps of 4px, 14px text on 20px lines, 32px buttons and menu rows, 40px fields and table heads. Every page is `--page-width` wide (1120px) and its title starts at the same place, so do not size or centre a page yourself.
+| Component | What it takes |
+|---|---|
+| `stk-page` | `title`, `text`, `back` and `back-text` (a link above the title), `v-model:search` and `search-label`, the `actions` slot |
+| `stk-table` | `url` of a [list endpoint](/api), `headers`, `params` (a change starts again at page 1), `empty`, Vuetify's `item.*` slots. Call `refresh()` on its ref after a save |
+| `stk-dialog` | `v-model`, `title`, `action` (the button; none without it), `disabled`, `@submit`. Other attributes, such as `width` and `persistent`, go to `v-dialog` |
 
-`stk-panel` is the outline around a list, `stk-form` keeps fields to 400px, `stk-section` spaces a second block under its own `h2`, `stk-code` holds a payload or key. Give a table `:loading` and a `no-data-text` that says what will appear there.
+A column sorts when its header has `key`, and the endpoint must list that name in [`sort_by`](/api):
+
+```javascript
+headers: [
+  {title: 'Name', key: 'name'},       // sorts
+  {title: 'Roles', value: 'roles'},   // does not
+  {title: '', value: 'actions', align: 'end', cellProps: {class: 'text-no-wrap'}},
+],
+```
+
+Everything sits on one scale: steps of 4px, 14px text on 20px lines, 32px buttons and menu rows, 40px fields and table heads. Every page is `--page-width` wide (1120px) and its title starts at the same place, so do not size, pad or centre a page yourself.
+
+Inside a page, a few classes keep blocks alike: `stk-panel` is the outline around a list, `stk-rows` its rows (`stk-grow` takes the free space), `stk-form` keeps fields to 400px, `stk-section` spaces a second block under its own `h2`, `stk-code` holds a payload or key.
 
 ## Pages written inside the template
 
@@ -246,74 +260,6 @@ Global defaults from `config.vuetifyConfig.defaults`, so pages rarely repeat the
 | `VMenu` | `offset="10"` |
 | `VToolbar` | `elevation="0"` |
 | `VDataTableServer` | `items-per-page="25"`, options `[25, 50, 100]` |
-
-### Server-paginated table
-
-```html
-<v-data-table-server
-  :items="items" :items-length="itemsLength" :headers="headers"
-  :page="options.page" :items-per-page="options.itemsPerPage"
-  @update:options="refresh" hover
->
-  <template v-slot:top>
-    <v-toolbar color="transparent">
-      <v-btn class="ml-auto" color="primary" @click="createItem">
-        <template v-slot:prepend><i class="ti ti-plus"></i></template>
-        Add
-      </v-btn>
-    </v-toolbar>
-  </template>
-  <template v-slot:item.actions="{ item }">
-    <v-btn icon="ti ti-pencil" size="small" variant="text" title="Edit" aria-label="Edit" @click="editItem(item)"></v-btn>
-    <v-btn icon="ti ti-trash" size="small" variant="text" title="Delete" aria-label="Delete" @click="deleteItem(item)"></v-btn>
-  </template>
-</v-data-table-server>
-```
-
-```javascript
-headers: [
-  {title: 'Name', key: 'name'},       // sorts
-  {title: 'Roles', value: 'roles'},   // does not
-  {title: '', value: 'actions', align: 'end'},
-],
-
-refresh(options) {
-  if (options) this.options = options;
-  axios.get('/api/things', {params: tableParams(this.options)})
-    .then(res => { this.items = res.data.items; this.itemsLength = res.data.total; })
-    .catch(() => this.showSnack('Failed to load'));
-},
-```
-
-A column sorts when its header has `key`, and the endpoint must list that name in [`sort_by`](/api). `tableParams` turns the table's options into `page`, `per_page` and `sort`. When a search or a filter changes, call `refresh({...this.options, page: 1})`.
-
-### Edit dialog
-
-Put `v-if` on the inner card so the form remounts each time it opens, and copy the row with `toRaw(item)` before editing.
-
-```html
-<v-dialog v-model="edialog" width="660">
-  <v-card v-if="edialog">
-    <v-toolbar>
-      <v-toolbar-title>Editor</v-toolbar-title>
-      <template v-slot:append>
-        <v-btn @click="edialog=false" icon="ti ti-x" variant="text"></v-btn>
-      </template>
-    </v-toolbar>
-    <v-card-text>
-      <v-text-field label="Name" v-model="eitem.name"></v-text-field>
-      <v-select label="Roles" :items="roles" item-title="name" v-model="eitem.roles"
-                multiple chips clearable return-object></v-select>
-      <v-switch color="primary" label="Active" v-model="eitem.active"></v-switch>
-    </v-card-text>
-    <v-card-actions>
-      <v-spacer></v-spacer>
-      <v-btn @click="edialog=false" variant="text">Cancel</v-btn>
-      <v-btn color="primary" @click="saveItem">Save</v-btn>
-    </v-card-actions>
-  </v-card>
-</v-dialog>
-```
 
 ### Snackbar
 

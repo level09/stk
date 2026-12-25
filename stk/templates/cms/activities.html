@@ -1,25 +1,11 @@
 {% extends 'layout.html' %}
 {% block content %}
-    <div class="stk-page">
-        <header class="stk-head">
-            <h1>Activity</h1>
-            <v-text-field
-                v-model="search"
-                density="compact"
-                label="Search people, actions, items"
-                prepend-inner-icon="ti ti-search"
-                hide-details
-                single-line
-                class="stk-search"
-                @update:model-value="load()"
-            ></v-text-field>
-        </header>
-
+    <stk-page title="Activity" v-model:search="search" search-label="Search people, actions, items">
         <activity-feed v-if="items.length" :items="items"></activity-feed>
         <p v-else-if="failed" class="stk-panel stk-empty">The activity log did not load. Reload the page to try again.</p>
         <p v-else-if="loaded" class="stk-panel stk-empty">${search ? 'Nothing matches your search' : 'Changes people make in the app show up here'}</p>
         <v-btn v-if="items.length < total" variant="outlined" class="mt-4" :loading="loading" @click="load(page + 1)">Show older</v-btn>
-    </div>
+    </stk-page>
 {% endblock %}
 
 {% block js %}
@@ -30,6 +16,9 @@
             components: {ActivityFeed: StkActivityFeed},
             data() {
                 return {items: [], total: 0, page: 1, search: '', loading: false, loaded: false, failed: false};
+            },
+            watch: {
+                search() { this.load(); }
             },
             mounted() {
                 this.load();

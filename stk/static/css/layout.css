@@ -186,10 +186,13 @@
 }
 
 .stk-back {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  width: fit-content;
   gap: 4px;
-  margin-bottom: 8px;
+  height: 20px;
+  margin-top: -24px;  /* in the page's top padding, so the title stays where it is on every page */
+  margin-bottom: 4px;
   text-decoration: none;
 }
 

@@ -7,7 +7,7 @@ description: "List and mutation endpoints, error conventions, CSRF, webhooks, fe
 
 ## List endpoints
 
-Lists paginate manually and serialize with the standard library's `json`, so `to_dict()` returns datetimes as `.isoformat()` strings. The response shape is `{items, total, perPage}`, which is what the frontend's [server-paginated table](/frontend#server-paginated-table) expects.
+Lists paginate manually and serialize with the standard library's `json`, so `to_dict()` returns datetimes as `.isoformat()` strings. The response shape is `{items, total, perPage}`, which is what the frontend's [`stk-table`](/frontend#page-layout) expects.
 
 ```python
 import json

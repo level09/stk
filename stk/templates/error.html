@@ -1,12 +1,7 @@
 {% extends "layout.html" %}
 
 {% block content %}
-<div class="stk-page">
-    {# v-pre: a description can carry request text, which Vue would otherwise compile. #}
-    <header class="stk-head" v-pre>
-        <h1>{{ name }}</h1>
-        <p>{{ description }}</p>
-    </header>
+<stk-page title="{{ name }}" text="{{ description }}">
     <v-btn href="/" size="default" color="primary">Go to the home page</v-btn>
-</div>
+</stk-page>
 {% endblock %}

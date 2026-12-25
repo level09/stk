@@ -1,15 +1,13 @@
 {% extends 'layout.html' %}
 
 {% block content %}
-<div class="stk-page">
-    <header class="stk-head">
-        <h1>Agent tokens</h1>
-        <v-btn color="primary" size="default" @click="dialog = true">
+<stk-page title="Agent tokens" text="Let an AI agent call this app's tools as you, over MCP.">
+    <template v-slot:actions>
+        <v-btn color="primary" @click="dialog = true">
             <template v-slot:prepend><i class="ti ti-plus"></i></template>
             New token
         </v-btn>
-        <p>Let an AI agent call this app's tools as you, over MCP.</p>
-    </header>
+    </template>
 
     <div class="stk-code mb-6">
         <code>${page.url}</code>
@@ -35,46 +33,23 @@
                 </template>
             </v-data-table>
 
-    <v-dialog v-model="dialog" width="520">
-        <v-form @submit.prevent="create">
-            <v-card class="pa-4">
-                <v-card-title>New token</v-card-title>
-                <v-card-text>
-                    <v-text-field label="Name" v-model="item.name" placeholder="Claude Code on my laptop" maxlength="80"></v-text-field>
-                    <v-select label="Scopes" v-model="item.scopes" :items="page.roles" multiple chips
-                              hint="Roles this token may use; tools without a role need none" persistent-hint></v-select>
-                </v-card-text>
-                <v-card-actions>
-                    <v-spacer></v-spacer>
-                    <v-btn variant="text" @click="dialog = false">Cancel</v-btn>
-                    <v-btn color="primary" variant="elevated" :disabled="!item.name" type="submit">Create</v-btn>
-                </v-card-actions>
-            </v-card>
-        </v-form>
-    </v-dialog>
+    <stk-dialog v-model="dialog" title="New token" action="Create" :disabled="!item.name" @submit="create">
+        <v-text-field label="Name" v-model="item.name" placeholder="Claude Code on my laptop" maxlength="80"></v-text-field>
+        <v-select label="Scopes" v-model="item.scopes" :items="page.roles" multiple chips
+                  hint="Roles this token may use; tools without a role need none" persistent-hint></v-select>
+    </stk-dialog>
 
-    <v-dialog v-model="secretDialog" width="620" persistent>
-        <v-card class="pa-4">
-            <v-card-title>Copy your token now</v-card-title>
-            <v-card-text>
-                <v-alert type="warning" variant="tonal" class="mb-4">
-                    It is shown only once. Store it like a password.
-                </v-alert>
-                <v-text-field :model-value="secret" readonly variant="outlined" class="font-weight-mono"></v-text-field>
-            </v-card-text>
-            <v-card-actions>
-                <v-btn variant="text" @click="copy">
-                    <i class="ti ti-copy mr-1"></i>
-                    Copy
-                </v-btn>
-                <v-spacer></v-spacer>
-                <v-btn color="primary" variant="elevated" @click="done">Done</v-btn>
-            </v-card-actions>
-        </v-card>
-    </v-dialog>
+    <stk-dialog v-model="secretDialog" title="Copy your token now" action="Done" persistent @submit="done">
+        <v-alert type="warning" variant="tonal" density="compact" class="mb-4">It is shown only once. Store it like a password.</v-alert>
+        <v-text-field :model-value="secret" readonly class="font-weight-mono">
+            <template v-slot:append-inner>
+                <v-btn icon="ti ti-copy" size="small" variant="text" title="Copy" aria-label="Copy" @click="copy"></v-btn>
+            </template>
+        </v-text-field>
+    </stk-dialog>
 
     <v-snackbar v-model="snackBar" rounded="pill">${snackMessage}</v-snackbar>
-</div>
+</stk-page>
 {% endblock %}
 
 {% block js %}

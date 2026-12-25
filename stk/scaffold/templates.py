@@ -282,68 +282,26 @@ def render_page_js(name: str) -> str:
 // The $plural page: a Vue component (Options API), mounted by templates/$name/index.html.
 export default {
     template: `
-    <div class="stk-page">
-        <header class="stk-head">
-            <h1>$plural_title</h1>
-            <v-text-field
-                v-model="search"
-                density="compact"
-                label="Search"
-                prepend-inner-icon="ti ti-search"
-                hide-details
-                single-line
-                class="stk-search"
-                @update:model-value="refresh({...options, page: 1})"
-            ></v-text-field>
-            <v-btn @click="createItem" size="default" color="primary">
+    <stk-page title="$plural_title" v-model:search="search">
+        <template v-slot:actions>
+            <v-btn @click="createItem" color="primary">
                 <template v-slot:prepend><i class="ti ti-plus"></i></template>
                 Add $title
             </v-btn>
-        </header>
+        </template>
 
-            <v-data-table-server
-            :items="items"
-            :items-length="itemsLength"
-            :loading="loading"
-            :no-data-text="search ? 'Nothing matches your search' : 'No $plural yet'"
-            :hide-default-footer="itemsLength <= 25"
-            :headers="headers"
-            :page="options.page"
-            :items-per-page="options.itemsPerPage"
-            @update:options="refresh"
-            hover
-            >
+        <stk-table ref="table" url="/api/$plural" :headers="headers" :params="{search}" empty="No $plural yet">
+            <template v-slot:item.actions="{ item }">
+                <v-btn icon="ti ti-pencil" size="small" variant="text" title="Edit" aria-label="Edit" @click="editItem(item)"></v-btn>
+                <v-btn icon="ti ti-trash" size="small" variant="text" title="Delete" aria-label="Delete" @click="deleteItem(item)"></v-btn>
+            </template>
+        </stk-table>
+    </stk-page>
 
-                <template v-slot:item.actions="{ item }">
-                    <v-btn icon="ti ti-pencil" size="small" variant="text" title="Edit" aria-label="Edit" @click="editItem(item)"></v-btn>
-                    <v-btn icon="ti ti-trash" size="small" variant="text" title="Delete" aria-label="Delete" @click="deleteItem(item)"></v-btn>
-                </template>
-
-            </v-data-table-server>
-    </div>
-
-
-    <!--Edit Dialog-->
-    <v-dialog v-model="edialog" width="660">
-        <v-form v-if="edialog" @submit.prevent="saveItem">
-            <v-card>
-                <v-toolbar>
-                    <v-toolbar-title>{{ dialogTitle }}</v-toolbar-title>
-                    <template v-slot:append>
-                        <v-btn @click="edialog=false" size="small" icon="ti ti-x" variant="text"></v-btn>
-                    </template>
-                </v-toolbar>
-                <v-card-text>
-                    <v-text-field label="Name" v-model="eitem.name" required></v-text-field>
-                    <v-textarea label="Description" v-model="eitem.description" rows="3"></v-textarea>
-                </v-card-text>
-                <v-card-actions>
-                    <v-spacer></v-spacer>
-                    <v-btn color="primary" type="submit" variant="elevated">Save</v-btn>
-                </v-card-actions>
-            </v-card>
-        </v-form>
-    </v-dialog>
+    <stk-dialog v-model="edialog" :title="eitem.id ? 'Edit $title' : 'New $title'" action="Save" @submit="saveItem">
+        <v-text-field label="Name" v-model="eitem.name" required></v-text-field>
+        <v-textarea label="Description" v-model="eitem.description" rows="3"></v-textarea>
+    </stk-dialog>
 
     <v-snackbar size="small" class="d-flex" v-model="snackBar" rounded="pill" elevation="25">
         {{ snackMessage }}
@@ -358,10 +316,6 @@ export default {
             snackBar: false,
             snackMessage: "",
             search: "",
-            items: [],
-            itemsLength: 0,
-            loading: true,
-            options: {page: 1, itemsPerPage: 25},
             headers: [
                 {title: "Name", key: "name"},
                 {title: "Description", key: "description"},
@@ -372,33 +326,10 @@ export default {
         };
     },
 
-    computed: {
-        dialogTitle() {
-            return this.eitem.id ? "Edit $title" : "New $title";
-        },
-    },
-
     methods: {
         showSnack(message) {
             this.snackMessage = message;
             this.snackBar = true;
-        },
-
-        // The table calls this on load, on every page change and on every sort.
-        async refresh(options) {
-            if (options) this.options = options;
-            const params = {...tableParams(this.options), search: this.search};
-            this.loading = true;
-            try {
-                const {data} = await axios.get("/api/$plural", {params});
-                this.items = data.items;
-                this.itemsLength = data.total;
-            } catch (error) {
-                console.error("Error fetching $plural:", error);
-                this.showSnack("Failed to load $plural");
-            } finally {
-                this.loading = false;
-            }
         },
 
         createItem() {
@@ -424,7 +355,7 @@ export default {
             try {
                 const {data} = await request;
                 this.showSnack(data.message);
-                this.refresh();
+                this.$$refs.table.refresh();
             } catch (error) {
                 this.showSnack(error.response?.data?.message || "Error");
             }

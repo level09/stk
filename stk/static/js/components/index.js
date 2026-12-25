@@ -3,7 +3,142 @@
  * Registers all custom components globally on a Vue app
  */
 
+/**
+ * The frame of every page: width, padding, title row. Slots: actions (buttons beside
+ * the title) and the content. `v-model:search` adds the search field.
+ */
+const StkPage = {
+  props: {
+    title: { type: String, required: true },
+    text: String,
+    back: String,
+    backText: { type: String, default: 'Back' },
+    search: String,
+    searchLabel: { type: String, default: 'Search' },
+  },
+  emits: ['update:search'],
+  template: `
+    <div class="stk-page">
+      <a v-if="back" class="stk-back" :href="back"><i class="ti ti-chevron-left"></i> {{ backText }}</a>
+      <header class="stk-head">
+        <h1>{{ title }}</h1>
+        <v-text-field
+          v-if="search !== undefined"
+          class="stk-search"
+          density="compact"
+          prepend-inner-icon="ti ti-search"
+          hide-details
+          single-line
+          :label="searchLabel"
+          :model-value="search"
+          @update:model-value="$emit('update:search', $event)"
+        ></v-text-field>
+        <slot name="actions"></slot>
+        <p v-if="text">{{ text }}</p>
+      </header>
+      <slot></slot>
+    </div>
+  `,
+};
+
+/**
+ * A table of a list endpoint: loads, sorts and pages by itself, and starts over when
+ * `params` (a search, a filter) changes. Cells use Vuetify's slots, `v-slot:item.name`.
+ * Call `refresh()` on its ref after a change.
+ */
+const StkTable = {
+  props: {
+    url: { type: String, required: true },
+    headers: { type: Array, required: true },
+    params: { type: Object, default: () => ({}) },
+    empty: { type: String, default: 'Nothing here yet' },
+  },
+  data: () => ({ items: [], total: 0, loading: true, failed: false, options: { page: 1, itemsPerPage: 25 } }),
+  computed: {
+    query() { return JSON.stringify(this.params); },
+    emptyText() {
+      if (this.failed) return 'This list did not load. Reload the page to try again.';
+      return Object.values(this.params).some(Boolean) ? 'Nothing matches your search' : this.empty;
+    },
+  },
+  watch: {
+    query() { this.refresh({ ...this.options, page: 1 }); },
+  },
+  methods: {
+    async refresh(options) {
+      if (options) this.options = options;
+      const { page, itemsPerPage, sortBy = [] } = this.options;
+      const sort = sortBy[0] && (sortBy[0].order === 'desc' ? '-' : '') + sortBy[0].key;
+      const call = this.lastCall = {};  // a slow answer to an earlier question is dropped
+      this.loading = true;
+      try {
+        const { data } = await axios.get(this.url, { params: { page, per_page: itemsPerPage, sort, ...this.params } });
+        if (call !== this.lastCall) return;
+        Object.assign(this, { items: data.items, total: data.total, failed: false });
+      } catch (error) {
+        if (call !== this.lastCall) return;
+        console.error(`Error fetching ${this.url}:`, error);
+        Object.assign(this, { items: [], total: 0, failed: true });
+      }
+      this.loading = false;
+    },
+  },
+  template: `
+    <v-data-table-server
+      :headers="headers"
+      :items="items"
+      :items-length="total"
+      :loading="loading"
+      :no-data-text="emptyText"
+      :hide-default-footer="total <= 25"
+      :page="options.page"
+      :items-per-page="options.itemsPerPage"
+      @update:options="refresh"
+      hover
+    >
+      <template v-for="(_, name) in $slots" :key="name" v-slot:[name]="slot">
+        <slot :name="name" v-bind="slot || {}"></slot>
+      </template>
+    </v-data-table-server>
+  `,
+};
+
+/** A dialog around a form. Emits `submit`; without `action` it only shows its content. */
+const StkDialog = {
+  props: {
+    modelValue: Boolean,
+    title: { type: String, required: true },
+    action: String,
+    disabled: Boolean,
+  },
+  emits: ['update:modelValue', 'submit'],
+  template: `
+    <v-dialog :model-value="modelValue" @update:model-value="$emit('update:modelValue', $event)" width="560">
+      <v-form v-if="modelValue" @submit.prevent="$emit('submit')">
+        <v-card>
+          <v-toolbar>
+            <v-toolbar-title>{{ title }}</v-toolbar-title>
+            <template v-slot:append>
+              <v-btn icon="ti ti-x" size="small" variant="text" aria-label="Close" @click="$emit('update:modelValue', false)"></v-btn>
+            </template>
+          </v-toolbar>
+          <v-card-text><slot></slot></v-card-text>
+          <v-card-actions v-if="action">
+            <v-spacer></v-spacer>
+            <v-btn color="primary" variant="elevated" type="submit" :disabled="disabled">{{ action }}</v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-form>
+    </v-dialog>
+  `,
+};
+
 function registerStkComponents(app) {
+  // What pages are built from
+  app.component('stk-page', StkPage);
+  app.component('stk-table', StkTable);
+  app.component('stk-dialog', StkDialog);
+
   // Register transition component
   app.component('transition-expand', TransitionExpand);
 
@@ -71,12 +206,6 @@ function mountPage(page, props = {}) {
   const root = app.use(Vuetify.createVuetify(config.vuetifyConfig)).mount('#app');
   startPageSwaps(shell, root);
   return app;
-}
-
-/** A v-data-table-server's options as the query of a list endpoint. */
-function tableParams({ page, itemsPerPage, sortBy = [] }) {
-  const [sort] = sortBy;
-  return { page, per_page: itemsPerPage, sort: sort && (sort.order === 'desc' ? '-' : '') + sort.key };
 }
 
 /**

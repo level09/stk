@@ -2,12 +2,7 @@
 {% from "security/_macros.html" import render_field_errors %}
 
 {% block content %}
-<div class="stk-page">
-    <a class="stk-back" href="{{ url_for_security('two_factor_setup') }}"><i class="ti ti-chevron-left"></i> Security</a>
-    <header class="stk-head">
-        <h1>Recovery codes</h1>
-        <p>Each code signs you in once when you cannot use your authenticator app.</p>
-    </header>
+<stk-page title="Recovery codes" text="Each code signs you in once when you cannot use your authenticator app." back="{{ url_for_security('two_factor_setup') }}" back-text="Security">
 
     {% if recovery_codes %}
     <v-alert type="warning" variant="tonal" density="compact" class="mb-4">Save these now. They are shown only once.</v-alert>
@@ -39,7 +34,7 @@
             </form>
         </li>
     </ul>
-</div>
+</stk-page>
 {% endblock %}
 
 {% block js %}

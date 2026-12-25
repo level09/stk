@@ -1,38 +1,15 @@
 {% extends 'layout.html' %} {% block css %} {% endblock %}
 {% block content %}
 
-    <div class="stk-page">
-        <header class="stk-head">
-            <h1>Users</h1>
-            <v-text-field
-                v-model="search"
-                density="compact"
-                label="Search"
-                prepend-inner-icon="ti ti-search"
-                hide-details
-                single-line
-                class="stk-search"
-                @update:model-value="refresh({...options, page: 1})"
-            ></v-text-field>
-            <v-btn @click="createItem" size="default" color="primary">
+    <stk-page title="Users" v-model:search="search">
+        <template v-slot:actions>
+            <v-btn @click="createItem" color="primary">
                 <template v-slot:prepend><i class="ti ti-plus"></i></template>
                 Add user
             </v-btn>
-        </header>
+        </template>
 
-            <v-data-table-server 
-            :items="items" 
-            :items-length="itemsLength"
-            :loading="loading"
-            :no-data-text="search ? 'Nothing matches your search' : 'No users yet'"
-            :hide-default-footer="itemsLength <= 25"
-            :headers="headers"
-            :page="options.page"
-            :items-per-page="options.itemsPerPage"
-            @update:options="refresh"
-            hover
-            >
-
+        <stk-table ref="table" url="/api/users" :headers="headers" :params="{search}" empty="No users yet">
                 <template v-slot:item.name="{ item }">
                     <div class="py-2">
                         <div class="font-weight-medium">${item.name || item.email}</div>
@@ -56,25 +33,11 @@
                     <v-btn icon="ti ti-trash" size="small" variant="text" title="Delete" aria-label="Delete" @click="deleteItem(item)"></v-btn>
                 </template>
 
-            </v-data-table-server>
-    </div>
+        </stk-table>
+    </stk-page>
 
 
-    <!--Edit Dialog-->
-    <v-dialog v-model="edialog" width="660">
-        <v-form v-if="edialog" @submit.prevent="saveItem">
-            <v-card>
-                <v-toolbar>
-                    <v-toolbar-title>${eitem.id ? 'Edit user' : 'New user'}</v-toolbar-title>
-                    <template v-slot:append>
-                        <v-btn @click="edialog=false" size="small" icon="ti ti-x" variant="text"></v-btn>
-                    </template>
-                </v-toolbar>
-            
-            
-
-                <v-card-text>
-                    <!-- fields go here -->
+    <stk-dialog v-model="edialog" :title="eitem.id ? 'Edit user' : 'New user'" action="Save" @submit="saveItem">
                     <v-text-field label="Name" v-model="eitem.name"></v-text-field>
                     <v-text-field type="email" v-model="eitem.email" label="Email" required></v-text-field>
 
@@ -93,40 +56,14 @@
 
                     <v-switch color="primary" label="Can sign in" v-model="eitem.active"></v-switch>
 
-                </v-card-text>
-
-                <v-card-actions>
-                    <v-spacer></v-spacer>
-                    <v-btn color="primary" type="submit" variant="elevated">Save</v-btn>
-                </v-card-actions>
-            </v-card>
-        </v-form>
-
-    </v-dialog>
+    </stk-dialog>
 
 
-    <!--Reset Password Dialog-->
-    <v-dialog v-model="resetDialog" width="440">
-        <v-form v-if="resetDialog" @submit.prevent="submitResetPassword">
-            <v-card>
-                <v-toolbar>
-                    <v-toolbar-title>Reset password</v-toolbar-title>
-                    <template v-slot:append>
-                        <v-btn @click="resetDialog=false" size="small" icon="ti ti-x" variant="text"></v-btn>
-                    </template>
-                </v-toolbar>
-                <v-card-text>
+    <stk-dialog v-model="resetDialog" title="Reset password" action="Reset password" width="440" @submit="submitResetPassword"
+                :disabled="resetPassword.length < {{ config.SECURITY_PASSWORD_LENGTH_MIN }}">
                     <p class="mb-4 text-body-medium">Set a new password for <strong>${resetUser.email}</strong></p>
                     <v-text-field label="New Password" type="password" v-model="resetPassword" :rules="[v => !!v && v.length >= {{ config.SECURITY_PASSWORD_LENGTH_MIN }} || 'Min {{ config.SECURITY_PASSWORD_LENGTH_MIN }} characters']"></v-text-field>
-                </v-card-text>
-                <v-card-actions>
-                    <v-spacer></v-spacer>
-                    <v-btn @click="resetDialog=false" variant="text">Cancel</v-btn>
-                    <v-btn color="primary" type="submit" variant="elevated" :disabled="!resetPassword || resetPassword.length < {{ config.SECURITY_PASSWORD_LENGTH_MIN }}">Reset</v-btn>
-                </v-card-actions>
-            </v-card>
-        </v-form>
-    </v-dialog>
+    </stk-dialog>
 
     <v-snackbar size="small" class="d-flex" v-model="snackBar" rounded="pill" elevation="25">
 
@@ -158,14 +95,6 @@
                     snackBar: false,
                     snackMessage: "",
                     search: "",
-                    items: [],
-                    itemsLength: 0,
-                    loading: true,
-                    options: {
-                        page: 1,
-                        itemsPerPage: 25
-                    },
-
                     headers: [
                         {title: 'Name', key: 'name'},
                         {title: 'Roles', value: 'roles'},
@@ -188,9 +117,6 @@
                 };
             },
 
-            mounted() {
-                // No refresh on mount
-            },
             delimiters: config.delimiters,
 
             methods: {
@@ -200,23 +126,6 @@
                     this.snackBar = true;
                 },
 
-                refresh(options) {
-                    if (options) this.options = options;
-                    
-                    // Make API request with pagination parameters
-                    this.loading = true;
-                    axios.get('/api/users', {params: {...tableParams(this.options), search: this.search}})
-                        .then(res => {
-                            this.items = res.data.items;
-                            this.itemsLength = res.data.total;
-                        })
-                        .catch(error => {
-                            console.error('Error fetching users:', error);
-                            this.showSnack('Failed to load users');
-                        })
-                        .finally(() => { this.loading = false; });
-                },
-                
                 createItem() {
                     this.edialog = true;
                     this.eitem = {active: true};
@@ -239,7 +148,7 @@
                         axios.post(`/api/user/${this.eitem.id}`, {item: this.eitem})
                             .then(res => {
                                 this.showSnack(res.data?.message);
-                                this.refresh();
+                                this.$refs.table.refresh();
                             })
                             .catch(err => {
                                 this.showSnack(err.response?.data);
@@ -249,7 +158,7 @@
                         axios.post('/api/user/', {item: this.eitem})
                             .then(res => {
                                 this.showSnack(res.data?.message);
-                                this.refresh();
+                                this.$refs.table.refresh();
                             })
                             .catch(err => {
                                 this.showSnack(err.response?.data);
@@ -280,7 +189,7 @@
                         axios.delete(`/api/user/${item.id}`)
                             .then(res => {
                                 this.showSnack(res.data?.message);
-                                this.refresh();
+                                this.$refs.table.refresh();
                             })
                             .catch(err => {
                                 this.showSnack(err.response?.data?.message || 'Error deleting user');
