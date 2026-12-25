@@ -8,6 +8,7 @@ No migration required. An app that uses stk's `static/css/app.css` and loads its
 - A user added in the admin panel is active unless you switch Active off. The switch started off, so a new user got "Invalid email or password" at login. The password field has a label and states the minimum length.
 - A new app shows its own name, never stk's look. The logo is `APP_NAME`, the icon is its first letter, the home page and the sign-in page carry only your copy, and pages load no web fonts. stk's 1.4 MB logo file, its sign-in photo, the "Secure. Scalable. Swift." tagline and the Google Fonts link are gone from every page.
 - `_auth_panel.html` replaces the panel beside the sign-in and sign-up forms without copying either page. `--font-body` and `--font-heading` set the typeface.
+- The activity log says what happened in each row, and a row opens to the fields that changed, before and after. It was a button that opened raw JSON, which is now one click away as "Copy JSON".
 
 ## v17.29.0 (2026-12-25)
 

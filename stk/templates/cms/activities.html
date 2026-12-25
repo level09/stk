@@ -17,32 +17,41 @@
                 :page="options.page"
                 :items-per-page="options.itemsPerPage"
                 @update:options="refresh"
+                show-expand
+                expand-on-click
                 hover
             >
                 <template v-slot:item.data="{ item }">
-                    <v-btn size="small" variant="text" color="primary" @click="showData(item)">
-                        View Data
-                    </v-btn>
+                    <div class="text-truncate" style="max-width: 420px">${summary(item.data)}</div>
+                </template>
+
+                <template v-slot:expanded-row="{ columns, item }">
+                    <tr>
+                        <td :colspan="columns.length" class="py-4">
+                            <table v-if="details(item.data).rows.length" class="w-100 text-left" style="overflow-wrap: anywhere">
+                                <thead v-if="details(item.data).changed">
+                                    <tr><th class="pa-2">Field</th><th class="pa-2">Before</th><th class="pa-2">After</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="row in details(item.data).rows" :key="row.label">
+                                        <td class="pa-2 text-medium-emphasis" style="width: 200px">${row.label}</td>
+                                        <td v-if="details(item.data).changed" class="pa-2" style="white-space: pre-wrap">${row.before}</td>
+                                        <td class="pa-2" style="white-space: pre-wrap">${row.value}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div v-else class="text-medium-emphasis pa-2">${summary(item.data)}</div>
+                            <v-btn v-if="item.data" class="mt-2" size="small" variant="text" @click="copyJson(item.data)">
+                                <template v-slot:prepend><i class="ti ti-copy"></i></template>
+                                Copy JSON
+                            </v-btn>
+                        </td>
+                    </tr>
                 </template>
             </v-data-table-server>
 
         </v-card-text>
     </v-card>
-
-    <!-- Data Dialog -->
-    <v-dialog v-model="dataDialog" width="800">
-        <v-card v-if="dataDialog" class="pa-4">
-            <v-card-title class="d-flex align-center">
-                Activity Data
-                <v-spacer></v-spacer>
-                <v-btn icon="ti ti-x" size="small" variant="text" @click="dataDialog = false"></v-btn>
-            </v-card-title>
-
-            <v-card-text>
-                <pre class="pa-4 rounded bg-grey-lighten-4"><code>${JSON.stringify(currentData, null, 2)}</code></pre>
-            </v-card-text>
-        </v-card>
-    </v-dialog>
 
     <v-snackbar size="small" class="d-flex" v-model="snackBar" rounded="pill" elevation="25">
         ${snackMessage}
@@ -71,15 +80,12 @@
                         page: 1,
                         itemsPerPage: 25
                     },
-                    dataDialog: false,
-                    currentData: null,
-
                     headers: [
                         {title: 'ID', value: 'id', sortable: true},
                         {title: 'User', value: 'user', sortable: true},
-                        {title: 'Action', value: 'action', sortable: true},
-                        {title: 'Date', value: 'created_at', sortable: true},
-                        {title: 'Data', value: 'data', sortable: false}
+                        {title: 'Action', value: 'action', sortable: true, cellProps: {class: 'text-no-wrap'}},
+                        {title: 'Date', value: 'created_at', sortable: true, cellProps: {class: 'text-no-wrap'}},
+                        {title: 'Details', value: 'data', sortable: false}
                     ]
                 };
             },
@@ -122,9 +128,52 @@
                         });
                 },
 
-                showData(item) {
-                    this.currentData = item.data;
-                    this.dataDialog = true;
+                // An update is logged as {old, new}; anything else is one record or a few named values.
+                details(data) {
+                    const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+                    if (data === null || data === undefined) return {changed: false, rows: []};
+                    if (!isRecord(data)) return {changed: false, rows: [{label: 'Value', value: this.show(data)}]};
+
+                    const label = key => (key.charAt(0).toUpperCase() + key.slice(1)).replaceAll('_', ' ');
+                    const automatic = ['id', 'created_at', 'updated_at'];
+                    if (isRecord(data.old) && isRecord(data.new)) {
+                        const keys = Object.keys({...data.old, ...data.new}).filter(key =>
+                            !automatic.includes(key) && JSON.stringify(data.old[key]) !== JSON.stringify(data.new[key]));
+                        return {changed: true, rows: keys.map(key => (
+                            {label: label(key), before: this.show(data.old[key]), value: this.show(data.new[key])}))};
+                    }
+                    const filled = Object.keys(data).filter(key => this.show(data[key]) !== 'none');
+                    const keys = filled.filter(key => !automatic.includes(key));
+                    return {changed: false, rows: (keys.length ? keys : filled).map(key => (
+                        {label: label(key), value: this.show(data[key])}))};
+                },
+
+                show(value) {
+                    if (value === null || value === undefined || value === '') return 'none';
+                    if (typeof value === 'boolean') return value ? 'yes' : 'no';
+                    if (Array.isArray(value)) return value.map(this.show).join(', ') || 'none';
+                    if (typeof value === 'object') return String(value.name ?? JSON.stringify(value));
+                    return String(value).replace(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d).*$/, '$1 $2');
+                },
+
+                summary(data) {
+                    const {changed, rows} = this.details(data);
+                    const record = (changed ? data.old : data) ?? {};
+                    const key = ['name', 'title', 'email'].find(key => record[key]);
+                    const subject = key && this.show(record[key]);
+                    if (!changed && subject) return subject;
+                    const parts = rows.slice(0, 2).map(row =>
+                        changed ? `${row.label}: ${row.before} → ${row.value}` : `${row.label}: ${row.value}`);
+                    if (rows.length > 2) parts.push(`${rows.length - 2} more`);
+                    if (changed && !rows.length) parts.push('no changes');
+                    if (changed && subject && data.new[key] === record[key]) parts.unshift(subject);
+                    return parts.join(' · ');
+                },
+
+                copyJson(data) {
+                    navigator.clipboard.writeText(JSON.stringify(data, null, 2))
+                        .then(() => this.showSnack('Copied'))
+                        .catch(() => this.showSnack('Could not copy'));
                 }
             }
         });

@@ -54,6 +54,7 @@ const config = {
                 sortAsc: 'arrow-up',
                 sortDesc: 'arrow-down',
                 expand: 'chevron-down',
+                collapse: 'chevron-up',
                 menu: 'menu-2',
                 subgroup: 'chevron-down',
                 dropdown: 'chevron-down',

@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 import stk
 from stk.settings import Config
 from stk.testing import migrated_app
-from stk.user.models import Role, User
+from stk.user.models import Activity, Role, User
 
 PAGE = """{% extends "layout.html" %}
 {% block title %}NAME{% endblock %}
@@ -127,6 +127,30 @@ class ServedApp(unittest.TestCase):
         port = server.servers[0].sockets[0].getsockname()[1]
         self.page = browser.new_page(base_url=f"http://127.0.0.1:{port}")
 
+    def create_admin(self, email, password):
+        # Playwright's sync API keeps a loop running in this thread: use a sync engine.
+        url = make_url(self.app.config["SQLALCHEMY_DATABASE_URI"])
+        engine = create_engine(url.set(drivername=url.get_backend_name()))
+        self.addCleanup(engine.dispose)
+        with Session(engine) as session:
+            session.add(
+                User(
+                    email=email,
+                    password=hash_password(password, app=self.app),
+                    active=True,
+                    confirmed_at=datetime.now(),
+                    roles=[Role(name="admin")],
+                )
+            )
+            session.commit()
+
+    def sign_in(self, email, password):
+        self.page.goto("/login")
+        self.page.get_by_label("Email").fill(email)
+        self.page.get_by_label("Password").fill(password)
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_url(lambda url: "/login" not in url, timeout=5000)
+
 
 class LoginFormTest(ServedApp):
     def test_enter_submits_the_form(self):
@@ -159,30 +183,6 @@ class CloakTest(ServedApp):
 
 
 class AddUserTest(ServedApp):
-    def create_admin(self, email, password):
-        # Playwright's sync API keeps a loop running in this thread: use a sync engine.
-        url = make_url(self.app.config["SQLALCHEMY_DATABASE_URI"])
-        engine = create_engine(url.set(drivername=url.get_backend_name()))
-        self.addCleanup(engine.dispose)
-        with Session(engine) as session:
-            session.add(
-                User(
-                    email=email,
-                    password=hash_password(password, app=self.app),
-                    active=True,
-                    confirmed_at=datetime.now(),
-                    roles=[Role(name="admin")],
-                )
-            )
-            session.commit()
-
-    def sign_in(self, email, password):
-        self.page.goto("/login")
-        self.page.get_by_label("Email").fill(email)
-        self.page.get_by_label("Password").fill(password)
-        self.page.keyboard.press("Enter")
-        self.page.wait_for_url(lambda url: "/login" not in url, timeout=5000)
-
     def test_an_added_user_can_sign_in(self):
         password = "a-long-enough-password"
         self.create_admin("admin@example.com", password)
@@ -196,6 +196,55 @@ class AddUserTest(ServedApp):
         self.page.get_by_text("User successfully created!").wait_for(timeout=5000)
         self.page.context.clear_cookies()
         self.sign_in("new@example.com", password)
+
+
+class ActivityLogTest(ServedApp):
+    def test_rows_say_what_changed(self):
+        password = "a-long-enough-password"
+        note = {
+            "id": 1,
+            "name": "Draft",
+            "done": False,
+            "updated_at": "2026-01-01T10:00:00",
+        }
+        rows = [
+            {"old": note, "new": note | {"name": "<b>${1+1}</b>", "updated_at": "x"}},
+            {"old_ip": None, "new_ip": "10.0.0.1"},
+            note | {"roles": [{"id": 1, "name": "admin"}]},
+            ["a", "b"],
+            None,
+        ]
+        self.create_admin("admin@example.com", password)
+        url = make_url(self.app.config["SQLALCHEMY_DATABASE_URI"])
+        engine = create_engine(url.set(drivername=url.get_backend_name()))
+        self.addCleanup(engine.dispose)
+        with Session(engine) as session:
+            user = session.query(User).one()
+            for number, data in enumerate(rows):
+                session.add(
+                    Activity(user_id=user.id, action=f"Act {number}", data=data)
+                )
+            session.commit()
+        self.sign_in("admin@example.com", password)
+        self.page.goto("/activities/")
+
+        def row(number):
+            return self.page.locator("tr", has_text=f"Act {number}")
+
+        for number, text in enumerate(
+            [
+                "Name: Draft → <b>${1+1}</b>",
+                "New ip: 10.0.0.1",
+                "Draft",
+                "Value: a, b",
+            ]
+        ):
+            row(number).get_by_text(text, exact=True).wait_for(timeout=5000)
+        row(0).get_by_role("button").press("Enter")
+        self.page.get_by_role("cell", name="Before").wait_for(timeout=5000)
+        self.assertEqual(self.page.get_by_text("Updated at").count(), 0)
+        row(2).get_by_role("button").press("Enter")
+        self.page.get_by_role("cell", name="admin", exact=True).wait_for(timeout=5000)
 
 
 class PageSwapTest(ServedApp):
