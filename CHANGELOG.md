@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v17.31.0 (2026-12-25)
 
 No migration required. Apps with their own `static/css/app.css` keep their look, but get the new sidebar entries, a more compact sidebar and app bar, page layouts and default colours: a dark theme without its own `primary` now has green buttons. An app that overrides `dashboard.html` and reads `stats` must count for itself: the page now gets `attention`, `activity` and `is_admin`.
 
