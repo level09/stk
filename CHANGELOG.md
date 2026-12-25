@@ -1,6 +1,6 @@
 # Changelog
 
-## v17.29.0 (2026-12-24)
+## v17.29.0 (2026-12-25)
 
 No migration required. A script or test that expects a redirect from a signed-out `/api/` request now gets a 401.
 
