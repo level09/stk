@@ -36,6 +36,8 @@ The authenticator label is `SECURITY_TOTP_ISSUER`. It is not read from the envir
 <svg viewBox="0 0 120 32" height="{{ brand_size|default(40) }}" fill="currentColor" role="img" aria-label="{{ config.APP_NAME }}">...</svg>
 ```
 
+Draw it as SVG: one simple shape taken from what the product does, never a stock symbol such as a gear, a globe or a generic document. Check the icon at 16 pixels, where thin lines and small dots blur, and in both themes.
+
 For an image file, put it under `myapp/static/img/` and add `class="logo-adaptive"` if it is dark on light: dark mode inverts it.
 
 The icon link lives in `_head.html`. Without your own `_head.html`, stk uses `myapp/static/img/favicon.ico` if you have one, else the first letter of `APP_NAME`.
@@ -63,4 +65,4 @@ Set both themes. For borders, shadows and corners, replace `static/css/app.css` 
 
 ## Sign-in panel
 
-With a tagline, a panel in your primary colour sits beside the sign-in and sign-up forms, over `myapp/static/img/auth-bg.webp` if you have that photo. Without either, the form stands alone. `_auth_panel.html` replaces the panel's content and leaves the forms, passkeys and OAuth to stk.
+With a tagline, a panel in your primary colour (a quiet surface in dark mode) sits beside the sign-in and sign-up forms, over `myapp/static/img/auth-bg.webp` if you have that photo. Without either, the form stands alone. `_auth_panel.html` replaces the panel's content and leaves the forms, passkeys and OAuth to stk.

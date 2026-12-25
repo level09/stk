@@ -76,5 +76,6 @@ Product:
 
 stk starts plain: the app's name as the logo, a letter as the icon, system type, no artwork. On the first
 build, design the product from its idea: name, copy, colours, typeface, logo, home page and the panel beside
-the sign-in form. `uv run stk docs branding` lists the files. Then look at the home, sign-in and main page in
+the sign-in form. `uv run stk docs branding` lists the files. Draw the logo yourself as SVG: one shape from
+what the product does, no stock symbol, clear at 16 pixels. Then look at the home, sign-in and main page in
 light and dark, with realistic rows.

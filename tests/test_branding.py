@@ -43,11 +43,11 @@ class BrandingTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("%3EA%3C/text", html)
                 for trace in ("stk.svg", "auth-bg", "Swift.", "googleapis", "stkit"):
                     self.assertNotIn(trace, html)
-                self.assertNotIn("bg-primary", html)
+                self.assertNotIn('class="auth-panel', html)
 
     async def test_the_tagline_fills_the_panel(self):
         html = await self.page("/login", APP_TAGLINE="Paid on time.")
-        self.assertIn("bg-primary", html)
+        self.assertIn('class="auth-panel', html)
         self.assertIn("Paid on time.", html)
 
     async def test_an_apps_own_icon_and_photo_still_show(self):

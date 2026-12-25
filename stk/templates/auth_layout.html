@@ -12,7 +12,12 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='icons/tabler-icons.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 
-    <style>[v-cloak] { display: none !important; }</style>
+    <style>
+        [v-cloak] { display: none !important; }
+        /* Primary is light in a dark theme, where a whole panel of it glares. */
+        .auth-panel { background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); }
+        body.dark-mode .auth-panel { background: rgb(var(--v-theme-surface-light)); color: rgb(var(--v-theme-on-surface)); }
+    </style>
 
     {% include "_head.html" %}
     {% block css %}{% endblock %}
