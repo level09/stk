@@ -1,4 +1,5 @@
-"""Links between mountPage pages replace the page and keep the layout, in a real browser.
+"""stk pages in a real browser: the login form, and links between mountPage pages, which
+replace the page and keep the layout.
 
 `window.kept` is set once per check: it survives a swap and not a full page load.
 """
@@ -86,7 +87,7 @@ def init_app(app):
 }
 
 
-class PageSwapTest(unittest.TestCase):
+class ServedApp(unittest.TestCase):
     def setUp(self):
         try:
             from playwright.sync_api import sync_playwright
@@ -116,6 +117,20 @@ class PageSwapTest(unittest.TestCase):
             time.sleep(0.02)
         port = server.servers[0].sockets[0].getsockname()[1]
         self.page = browser.new_page(base_url=f"http://127.0.0.1:{port}")
+
+
+class LoginFormTest(ServedApp):
+    def test_enter_submits_the_form(self):
+        self.page.goto("/login")
+        self.page.get_by_label("Email").fill("nobody@example.com")
+        self.page.get_by_label("Password").fill("not-the-password")
+        self.page.keyboard.press("Enter")
+        self.page.get_by_text("Invalid email or password").wait_for(timeout=5000)
+
+
+class PageSwapTest(ServedApp):
+    def setUp(self):
+        super().setUp()
         self.page.goto("/p/a")
         self.heading("a ${1+1} {{1+1}}")
         self.page.evaluate("window.kept = true")

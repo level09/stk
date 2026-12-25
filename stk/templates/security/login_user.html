@@ -85,7 +85,7 @@
                                     block 
                                     color="primary" 
                                     size="large" 
-                                    @click="submit" 
+                                    type="submit"
                                     class="mb-4"
                                 >
                                     Log In
@@ -197,11 +197,6 @@
                     email: "",
                     password: ""
                 };
-            },
-            methods: {
-                submit() {
-                    document.getElementById('loginForm').submit();
-                }
             },
             delimiters: ['${', '}']
         });
