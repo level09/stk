@@ -86,9 +86,14 @@ def _route_auth(app, rule):
     if _guards(app.view_functions.get(rule.endpoint)):
         return {"required": True, "source": "route", "scheme": "session"}
 
-    for func in app.before_request_funcs.get(blueprint, []):
-        if _guards(func):
-            return {"required": True, "source": "blueprint", "scheme": "session"}
+    hooks = app.before_request_funcs.get(blueprint, [])
+    if any(_guards(func) for func in hooks):
+        return {"required": True, "source": "blueprint", "scheme": "session"}
+    if hooks:
+        # A hand-written hook may be the guard. Calling the route public would be a
+        # guess, and so would calling it protected.
+        names = ", ".join(func.__name__ for func in hooks)
+        return {"required": None, "source": f"hook {names}", "scheme": "unknown"}
 
     return {"required": False, "source": "unguarded", "scheme": "public"}
 

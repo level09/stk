@@ -5,6 +5,7 @@ import unittest
 from datetime import datetime
 from unittest.mock import patch
 
+from quart import Blueprint
 from quart_security import hash_password
 
 import stk.extensions as ext
@@ -42,6 +43,25 @@ class AgentOperabilityTests(unittest.TestCase):
         self.assertTrue(by_rule["/change"]["auth"]["required"])
         self.assertEqual(by_rule["/change"]["auth"]["source"], "route")
         self.assertFalse(by_rule["/login"]["auth"]["required"])
+
+    def test_a_hand_written_hook_is_reported_as_unknown_not_public(self):
+        app = Stk(__name__, config=TestingConfig)
+        bp = Blueprint("hooked", __name__)
+
+        @bp.before_request
+        async def signed_in():
+            return "", 401
+
+        @bp.get("/api/hooked")
+        async def hooked():
+            return ""
+
+        app.register_blueprint(bp)
+        [route] = [r for r in build_routes_report(app) if r["rule"] == "/api/hooked"]
+        self.assertEqual(
+            route["auth"],
+            {"required": None, "source": "hook signed_in", "scheme": "unknown"},
+        )
 
     def test_guard_detection_survives_quart_security(self):
         """If upstream renames its decorator internals, fail here, not silently."""

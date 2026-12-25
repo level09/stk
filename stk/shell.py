@@ -88,7 +88,9 @@ def build_namespace(app, db) -> dict:
             ):
                 continue
             methods = ",".join(route["methods"])
-            lock = "[yellow]auth[/]" if route["auth"]["required"] else "[dim]open[/]"
+            lock = {True: "[yellow]auth[/]", None: "[yellow]hook[/]"}.get(
+                route["auth"]["required"], "[dim]open[/]"
+            )
             console.print(
                 f"[dim]{methods:14}[/]{route['rule']:44} {lock:16} [cyan]{route['endpoint']}[/]",
                 soft_wrap=True,

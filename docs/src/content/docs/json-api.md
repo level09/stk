@@ -45,7 +45,7 @@ class Booking(Base):
 # myapp/booking/views.py
 import stk.extensions as ext
 from quart import Blueprint, abort, g, request
-from quart_security import current_user
+from quart_security import auth_required, current_user
 from sqlalchemy import func, select
 from stk.utils.ratelimit import consume_limit
 
@@ -55,9 +55,9 @@ bp = Blueprint("booking", __name__)
 
 
 @bp.before_request
+@auth_required("session")
 async def signed_in():
-    if not current_user.is_authenticated:
-        abort(401)
+    pass
 
 
 @bp.get("/api/bookings")
@@ -106,7 +106,7 @@ async def delete_booking(id):
 
 Then create its table: `uv run stk db revision -m "add booking"` and `uv run stk db upgrade`.
 
-A route is public unless something checks the user, so put the check on the blueprint. `@auth_required("session")` works too. It answers 401, except that a browser opening the URL as a page, such as a download link, goes to `/login`.
+A route is public unless something checks the user, so put `@auth_required("session")` on the blueprint's `before_request`: `stk inspect routes` then reports its routes as guarded, and `stk verify` tests that they are. It answers 401, except that a browser opening the URL as a page, such as a download link, goes to `/login`.
 
 ## What stk already does
 

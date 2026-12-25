@@ -83,7 +83,7 @@ async def before_request():
     pass
 ```
 
-`uv run stk inspect routes --json` reports which routes are guarded, and `stk verify` fails if a route reported as guarded is reachable anonymously.
+`uv run stk inspect routes --json` reports which routes are guarded, and `stk verify` fails if a route reported as guarded is reachable anonymously. A blueprint with a hand-written `before_request` is reported as `"required": null, "scheme": "unknown"`: stk cannot tell whether that hook checks the user, so read it, or use `@auth_required("session")`.
 
 ## Rows that belong to a user
 
