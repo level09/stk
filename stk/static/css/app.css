@@ -345,6 +345,11 @@ a:not(.v-btn, .v-list-item, .v-tab, .v-chip) {
     color: rgb(var(--v-theme-primary));
 }
 
+/* The logo is a link too; a plain-text one keeps the text colour. */
+.v-app-bar-title a:not(.v-btn) {
+    color: inherit;
+}
+
 :focus-visible {
     outline: 2px solid rgb(var(--v-theme-primary));
     outline-offset: 2px;
