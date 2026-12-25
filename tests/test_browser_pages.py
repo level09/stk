@@ -14,6 +14,7 @@ from pathlib import Path
 
 import uvicorn
 
+import stk
 from stk.settings import Config
 from stk.testing import migrated_app
 
@@ -126,6 +127,27 @@ class LoginFormTest(ServedApp):
         self.page.get_by_label("Password").fill("not-the-password")
         self.page.keyboard.press("Enter")
         self.page.get_by_text("Invalid email or password").wait_for(timeout=5000)
+
+
+class CloakTest(ServedApp):
+    def test_login_stays_hidden_until_vue_renders(self):
+        text = self.page.get_by_text("Log in to your account")
+        self.page.route("**/vue.min.js*", lambda route: route.abort())
+        self.page.goto("/login")
+        self.assertFalse(text.is_visible())
+        self.page.unroute("**/vue.min.js*")
+        self.page.goto("/login")
+        text.wait_for(timeout=5000)
+
+    def test_every_layout_and_app_root_is_cloaked(self):
+        templates = Path(stk.__file__).parent / "templates"
+        for name in ("layout.html", "auth_layout.html", "login-layout.html"):
+            with self.subTest(name):
+                self.assertIn("[v-cloak] {", (templates / name).read_text())
+        for path in templates.rglob("*.html"):
+            if 'id="app"' in (text := path.read_text()):
+                with self.subTest(path.name):
+                    self.assertIn("v-cloak>", text)
 
 
 class PageSwapTest(ServedApp):

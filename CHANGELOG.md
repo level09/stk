@@ -16,6 +16,7 @@ No migration required. A script or test that expects a redirect from a signed-ou
 - A link between two `mountPage` pages replaces only the page and keeps the layout and its WebSocket. The next page is fetched on hover. Pages written inside the template, redirects, errors and a new deploy still load in full. An app that overrides `layout.html` gets this too; pages that start timers or window listeners should stop them in `beforeUnmount()`.
 - The import map is built once per process outside development, instead of scanning the static folders for every page.
 - Enter submits the login, sign-up and change password forms, and the dialogs for users, roles, password resets, agent tokens and `stk new` pages. Only a click on the button did.
+- The sign-in, sign-up and other security pages stay hidden until Vue renders them. They showed unstyled text, then jumped into place.
 - Row actions and sidebar groups work from the keyboard. They were icons and text that only took a mouse click.
 
 ## v17.28.0 (2026-12-21)
