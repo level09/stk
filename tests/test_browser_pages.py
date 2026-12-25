@@ -10,13 +10,19 @@ import tempfile
 import threading
 import time
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 import uvicorn
+from quart_security import hash_password
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
 
 import stk
 from stk.settings import Config
 from stk.testing import migrated_app
+from stk.user.models import Role, User
 
 PAGE = """{% extends "layout.html" %}
 {% block title %}NAME{% endblock %}
@@ -107,7 +113,9 @@ class ServedApp(unittest.TestCase):
         self.addCleanup(sys.path.remove, folder)
         self.addCleanup(sys.modules.pop, "swapdemo", None)
         self.demo = importlib.import_module("swapdemo")
-        app = self.enterContext(migrated_app("swapdemo", Config, [self.demo]))
+        app = self.app = self.enterContext(
+            migrated_app("swapdemo", Config, [self.demo])
+        )
         server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
         thread = threading.Thread(target=server.run, daemon=True)
         thread.start()
@@ -148,6 +156,46 @@ class CloakTest(ServedApp):
             if 'id="app"' in (text := path.read_text()):
                 with self.subTest(path.name):
                     self.assertIn("v-cloak>", text)
+
+
+class AddUserTest(ServedApp):
+    def create_admin(self, email, password):
+        # Playwright's sync API keeps a loop running in this thread: use a sync engine.
+        url = make_url(self.app.config["SQLALCHEMY_DATABASE_URI"])
+        engine = create_engine(url.set(drivername=url.get_backend_name()))
+        self.addCleanup(engine.dispose)
+        with Session(engine) as session:
+            session.add(
+                User(
+                    email=email,
+                    password=hash_password(password, app=self.app),
+                    active=True,
+                    confirmed_at=datetime.now(),
+                    roles=[Role(name="admin")],
+                )
+            )
+            session.commit()
+
+    def sign_in(self, email, password):
+        self.page.goto("/login")
+        self.page.get_by_label("Email").fill(email)
+        self.page.get_by_label("Password").fill(password)
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_url(lambda url: "/login" not in url, timeout=5000)
+
+    def test_an_added_user_can_sign_in(self):
+        password = "a-long-enough-password"
+        self.create_admin("admin@example.com", password)
+        self.sign_in("admin@example.com", password)
+        self.page.goto("/users/")
+        self.page.get_by_role("button", name="Add User").click()
+        dialog = self.page.get_by_role("dialog")
+        dialog.get_by_label("Email").fill("new@example.com")
+        dialog.get_by_label("Password").fill(password)
+        dialog.get_by_role("button", name="Save").click()
+        self.page.get_by_text("User successfully created!").wait_for(timeout=5000)
+        self.page.context.clear_cookies()
+        self.sign_in("new@example.com", password)
 
 
 class PageSwapTest(ServedApp):

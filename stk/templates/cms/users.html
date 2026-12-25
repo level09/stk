@@ -71,7 +71,8 @@
                     <v-text-field label="Name" v-model="eitem.name"></v-text-field>
                     <v-text-field type="email" v-model="eitem.email" label="Email" required></v-text-field>
 
-                    <v-text-field placeholder="Password" type="password" v-model="eitem.password"></v-text-field>
+                    <v-text-field label="Password" type="password" autocomplete="new-password" v-model="eitem.password" persistent-hint
+                                  :hint="eitem.id ? 'Leave empty to keep the current password' : 'At least {{ config.SECURITY_PASSWORD_LENGTH_MIN }} characters'"></v-text-field>
 
                     <v-select label="Roles"
                               item-title="name"
@@ -221,7 +222,7 @@
                 
                 createItem() {
                     this.edialog = true;
-                    this.eitem = {};
+                    this.eitem = {active: true};
 
                 },
 
