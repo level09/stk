@@ -73,6 +73,12 @@ function mountPage(page, props = {}) {
   return app;
 }
 
+/** A v-data-table-server's options as the query of a list endpoint. */
+function tableParams({ page, itemsPerPage, sortBy = [] }) {
+  const [sort] = sortBy;
+  return { page, per_page: itemsPerPage, sort: sort && (sort.order === 'desc' ? '-' : '') + sort.key };
+}
+
 /**
  * Everything around the page: layout markup, scripts, styles and the import map. Two
  * pages with the same shell have the same menu, user, roles and deployed version.

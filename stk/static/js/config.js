@@ -1,6 +1,6 @@
 /**
  * stk Framework - Central Configuration
- * Monochrome brutalist palette
+ * Ink, bone and one green, which is only for the mark, actions and the active item on ink
  */
 
 // The theme a page starts in, so a dark page never renders light and animates to dark:
@@ -127,35 +127,36 @@ const config = {
                 light: {
                     dark: false,
                     colors: {
-                        primary: '#1b2420',
+                        primary: '#0a0b0d',
                         secondary: '#555555',
                         accent: '#333333',
                         error: '#b91c1c',
-                        info: '#1b2420',
+                        info: '#0a0b0d',
                         success: '#166534',
                         warning: '#a16207',
-                        background: '#eef1ef',
+                        background: '#e8eaec',
                         surface: '#ffffff',
-                        'surface-light': '#f5f7f6',
-                        'on-background': '#1b2420',
-                        'on-surface': '#1b2420',
+                        'surface-light': '#f4f5f6',
+                        'on-background': '#0a0b0d',
+                        'on-surface': '#0a0b0d',
                     }
                 },
                 dark: {
                     dark: true,
                     colors: {
-                        primary: '#e7eae8',
+                        primary: '#58e08a',
+                        'on-primary': '#0a0b0d',
                         secondary: '#a3a3a3',
                         accent: '#d4d4d4',
                         error: '#fca5a5',
-                        info: '#e7eae8',
+                        info: '#e8eaec',
                         success: '#86efac',
                         warning: '#fde047',
-                        background: '#121413',
-                        surface: '#1b1e1d',
-                        'surface-light': '#282c2a',
-                        'on-background': '#e7eae8',
-                        'on-surface': '#e7eae8',
+                        background: '#0a0b0d',
+                        surface: '#15181b',
+                        'surface-light': '#1f2327',
+                        'on-background': '#e8eaec',
+                        'on-surface': '#e8eaec',
                     }
                 }
             }

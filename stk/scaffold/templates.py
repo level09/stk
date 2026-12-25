@@ -136,6 +136,7 @@ from quart import Blueprint, Response, g, render_template, request
 from quart_security import auth_required, current_user, roles_required
 from sqlalchemy import func, select
 from stk.user.models import Activity
+from stk.utils.listing import sort_by
 
 from $package.$name.models import $cls
 
@@ -172,6 +173,9 @@ async def $fn_list():
         count_query = count_query.where($cls.name.ilike(f"%{search}%"))
 
     total = (await g.db_session.execute(count_query)).scalar()
+    query = sort_by(
+        query, {"name": $cls.name, "description": $cls.description}, $cls.id
+    )
     result = await g.db_session.execute(
         query.offset((page - 1) * per_page).limit(per_page)
     )
@@ -289,7 +293,7 @@ export default {
                 hide-details
                 single-line
                 class="stk-search"
-                @update:model-value="refresh()"
+                @update:model-value="refresh({...options, page: 1})"
             ></v-text-field>
             <v-btn @click="createItem" size="default" color="primary">
                 <template v-slot:prepend><i class="ti ti-plus"></i></template>
@@ -359,9 +363,9 @@ export default {
             loading: true,
             options: {page: 1, itemsPerPage: 25},
             headers: [
-                {title: "Name", value: "name"},
-                {title: "Description", value: "description"},
-                {title: "", value: "actions", sortable: false, align: "end", cellProps: {class: "text-no-wrap"}},
+                {title: "Name", key: "name"},
+                {title: "Description", key: "description"},
+                {title: "", value: "actions", align: "end", cellProps: {class: "text-no-wrap"}},
             ],
             edialog: false,
             eitem: {},
@@ -380,10 +384,10 @@ export default {
             this.snackBar = true;
         },
 
-        // The table calls this on load and on every page change.
+        // The table calls this on load, on every page change and on every sort.
         async refresh(options) {
-            if (options) this.options = {page: options.page, itemsPerPage: options.itemsPerPage};
-            const params = {page: this.options.page, per_page: this.options.itemsPerPage, search: this.search};
+            if (options) this.options = options;
+            const params = {...tableParams(this.options), search: this.search};
             this.loading = true;
             try {
                 const {data} = await axios.get("/api/$plural", {params});

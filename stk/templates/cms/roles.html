@@ -93,9 +93,9 @@
                     },
 
                     headers: [
-                        {title: 'Name', value: 'name', sortable: true},
-                        {title: 'Description', value: 'description', sortable: false},
-                        {title: '', value: 'actions', sortable: false, align: 'end', cellProps: {class: 'text-no-wrap'}}
+                        {title: 'Name', key: 'name'},
+                        {title: 'Description', key: 'description'},
+                        {title: '', value: 'actions', align: 'end', cellProps: {class: 'text-no-wrap'}}
                     ],
                     edialog: false,
                     eitem: {
@@ -118,26 +118,14 @@
                 },
 
                 refresh(options) {
-                    // Use options from parameter or component state
-                    if (options) {
-                        // Update options with the values from the event
-                        this.options = {
-                            ...this.options,
-                            page: options.page,
-                            itemsPerPage: options.itemsPerPage
-                        };
-                    }
+                    if (options) this.options = options;
                     
                     // Make API request with pagination parameters
                     this.loading = true;
-                    axios.get(`/api/roles?page=${this.options.page}&per_page=${this.options.itemsPerPage}`)
+                    axios.get('/api/roles', {params: tableParams(this.options)})
                         .then(res => {
                             this.items = res.data.items;
                             this.itemsLength = res.data.total;
-                            // Update itemsPerPage from API response if provided
-                            if (res.data.perPage) {
-                                this.options.itemsPerPage = res.data.perPage;
-                            }
                         })
                         .catch(error => {
                             console.error('Error fetching roles:', error);

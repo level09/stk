@@ -297,6 +297,28 @@ class JobTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(body["total"], 1)
         self.assertEqual(body["items"][0]["id"], failed)
 
+    async def test_a_list_sorts_by_its_own_columns_only(self):
+        async with ext.async_session_factory() as db:
+            db.add_all(
+                Job(name=name, payload={}, attempts=1)
+                for name in ("beta", "Alpha", "Gamma")
+            )
+            await db.commit()
+            newest_first = ["Gamma", "Alpha", "beta"]
+            for sort, names in {
+                "name": ["Alpha", "beta", "Gamma"],
+                "-name": ["Gamma", "beta", "Alpha"],
+                "attempts": newest_first,  # ties keep the default order
+                "": newest_first,
+                "-": newest_first,
+                "payload": newest_first,
+            }.items():
+                with self.subTest(sort):
+                    async with self.app.test_request_context(f"/api/jobs?sort={sort}"):
+                        g.db_session = db
+                        body = json.loads(await (await api_jobs()).get_data())
+                    self.assertEqual([job["name"] for job in body["items"]], names)
+
 
 if __name__ == "__main__":
     unittest.main()

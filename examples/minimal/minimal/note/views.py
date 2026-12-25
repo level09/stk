@@ -7,6 +7,7 @@ from quart import Blueprint, Response, g, render_template, request
 from quart_security import auth_required, current_user, roles_required
 from sqlalchemy import func, select
 from stk.user.models import Activity
+from stk.utils.listing import sort_by
 
 from minimal.note.models import Note
 
@@ -43,6 +44,9 @@ async def api_notes_list():
         count_query = count_query.where(Note.name.ilike(f"%{search}%"))
 
     total = (await g.db_session.execute(count_query)).scalar()
+    query = sort_by(
+        query, {"name": Note.name, "description": Note.description}, Note.id
+    )
     result = await g.db_session.execute(
         query.offset((page - 1) * per_page).limit(per_page)
     )

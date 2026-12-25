@@ -13,10 +13,16 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 
     <style>
+        body { background: rgb(var(--v-theme-surface)); }
         [v-cloak] { display: none !important; }
         /* Primary is light in a dark theme, where a whole panel of it glares. */
         .auth-panel { background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); }
         body.dark-mode .auth-panel { background: rgb(var(--v-theme-surface-light)); color: rgb(var(--v-theme-on-surface)); }
+        /* The app's mark, as wide as the panel, with the tagline below it. */
+        .auth-panel-mark { position: relative; overflow: hidden; justify-content: flex-end !important; align-items: flex-start !important; text-align: start !important; }
+        .auth-panel-mark > svg { position: absolute; top: 0; left: 0; width: 100%; color: rgba(var(--v-theme-on-primary), .14); }
+        body.dark-mode .auth-panel-mark > svg { color: rgba(var(--v-theme-on-surface), .1); }
+        .auth-panel-mark > :not(svg) { position: relative; }
     </style>
 
     {% include "_head.html" %}

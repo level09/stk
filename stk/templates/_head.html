@@ -3,6 +3,8 @@
 {% set favicon = own_static('img/favicon.ico') %}
 {% if favicon %}
 <link rel="icon" href="{{ favicon }}">
+{% elif app_mark() %}
+<link rel="icon" href="data:image/svg+xml,{{ app_mark()|string|urlencode }}">
 {% else %}
 {# The app's first letter, until it has an icon of its own. #}
 {% set letter = config.APP_NAME|trim|first|upper|e|string|urlencode %}

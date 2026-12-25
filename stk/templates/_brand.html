@@ -1,1 +1,4 @@
-<span v-pre class="brand-name" style="font-size: {{ brand_size|default(40) // 2 }}px">{{ config.APP_NAME }}</span>
+<span class="brand">
+    <span class="brand-mark" style="width: {{ brand_size|default(40) * 3 // 5 }}px">{{ app_mark() }}</span>
+    <span v-pre class="brand-name" style="font-size: {{ brand_size|default(40) // 2 }}px">{{ config.APP_NAME }}</span>
+</span>

@@ -14,6 +14,7 @@ import json
 
 from quart import Response, g, request
 from sqlalchemy import func, or_, select
+from stk.utils.listing import sort_by
 
 PER_PAGE = 25
 
@@ -32,6 +33,7 @@ async def list_posts():
     total = await g.db_session.scalar(
         select(func.count()).select_from(query.subquery())
     )
+    query = sort_by(query, {"title": Post.title, "created_at": Post.created_at}, Post.id)
     result = await g.db_session.execute(
         query.offset((page - 1) * per_page).limit(per_page)
     )
@@ -43,6 +45,8 @@ async def list_posts():
 ```
 
 Count from `query.subquery()` so filters apply to the total too.
+
+`sort_by` orders by `?sort=title`, or `?sort=-title` for descending, among the columns you list; any other name gives the default order. The last argument is that default. It must be unique, because it also breaks ties: a paged list without a fixed order can repeat a row on the next page and skip another.
 
 ## Mutations
 

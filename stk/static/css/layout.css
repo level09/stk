@@ -76,6 +76,7 @@
 @media (max-width: 599px) {
   .stk-search {
     flex: 1 1 100%;
+    order: 1;  /* below the title and its button */
     margin-top: 8px;
   }
 }

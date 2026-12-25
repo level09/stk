@@ -207,7 +207,7 @@ function registerAppComponents(app) {      // runs inside registerStkComponents
 }
 ```
 
-Both run before Vue mounts and before the page's own script. `stk/static/css/app.css` is stk's look (monochrome colours, fonts, view transitions): an app with its own theme replaces it with its own `static/css/app.css` and keeps what it wants. Copying `stk/static/js/config.js` or `stk/static/js/components/index.js` instead freezes them at the version you copied; `stk doctor` warns about every copied stk file.
+Both run before Vue mounts and before the page's own script. `stk/static/css/app.css` is stk's look (corners, lines, fonts, view transitions): an app with its own theme replaces it with its own `static/css/app.css` and keeps what it wants. Copying `stk/static/js/config.js` or `stk/static/js/components/index.js` instead freezes them at the version you copied; `stk doctor` warns about every copied stk file.
 
 Vuetify marks no theme on the page, so on every page that calls `registerStkComponents` the root puts `dark-mode` on `<html>` and `<body>` while the dark theme is on, whatever switched it. App CSS that changes with the theme selects on it: `:root.dark-mode { --ink: #e7e7e4; }`.
 
@@ -272,20 +272,20 @@ Global defaults from `config.vuetifyConfig.defaults`, so pages rarely repeat the
 
 ```javascript
 headers: [
-  {title: 'ID', value: 'id'},
-  {title: 'Name', value: 'name'},
-  {title: 'Actions', value: 'actions', sortable: false},
+  {title: 'Name', key: 'name'},       // sorts
+  {title: 'Roles', value: 'roles'},   // does not
+  {title: '', value: 'actions', align: 'end'},
 ],
 
 refresh(options) {
-  if (options) {
-    this.options = {...this.options, page: options.page, itemsPerPage: options.itemsPerPage};
-  }
-  axios.get(`/api/things?page=${this.options.page}&per_page=${this.options.itemsPerPage}`)
+  if (options) this.options = options;
+  axios.get('/api/things', {params: tableParams(this.options)})
     .then(res => { this.items = res.data.items; this.itemsLength = res.data.total; })
     .catch(() => this.showSnack('Failed to load'));
 },
 ```
+
+A column sorts when its header has `key`, and the endpoint must list that name in [`sort_by`](/api). `tableParams` turns the table's options into `page`, `per_page` and `sort`. When a search or a filter changes, call `refresh({...this.options, page: 1})`.
 
 ### Edit dialog
 

@@ -12,7 +12,7 @@
                 hide-details
                 single-line
                 class="stk-search"
-                @update:model-value="refresh()"
+                @update:model-value="refresh({...options, page: 1})"
             ></v-text-field>
             <v-btn @click="createItem" size="default" color="primary">
                 <template v-slot:prepend><i class="ti ti-plus"></i></template>
@@ -95,9 +95,9 @@
                         itemsPerPage: 25
                     },
                     headers: [
-                        {title: 'Name', value: 'name'},
-                        {title: 'Description', value: 'description'},
-                        {title: '', value: 'actions', sortable: false, align: 'end', cellProps: {class: 'text-no-wrap'}}
+                        {title: 'Name', key: 'name'},
+                        {title: 'Description', key: 'description'},
+                        {title: '', value: 'actions', align: 'end', cellProps: {class: 'text-no-wrap'}}
                     ],
                     edialog: false,
                     eitem: {id: "", name: "", description: ""},
@@ -122,19 +122,12 @@
                 },
 
                 refresh(options) {
-                    if (options) {
-                        this.options = {
-                            ...this.options,
-                            page: options.page,
-                            itemsPerPage: options.itemsPerPage
-                        };
-                    }
+                    if (options) this.options = options;
                     this.loading = true;
-                    axios.get(`/api/notes?page=${this.options.page}&per_page=${this.options.itemsPerPage}&search=${this.search}`)
+                    axios.get('/api/notes', {params: {...tableParams(this.options), search: this.search}})
                         .then(res => {
                             this.items = res.data.items;
                             this.itemsLength = res.data.total;
-                            if (res.data.perPage) this.options.itemsPerPage = res.data.perPage;
                         })
                         .catch(error => {
                             console.error('Error fetching notes:', error);

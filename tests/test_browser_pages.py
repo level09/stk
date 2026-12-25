@@ -198,6 +198,29 @@ class AddUserTest(ServedApp):
         self.sign_in("new@example.com", password)
 
 
+class TableTest(ServedApp):
+    def test_users_sort_and_search(self):
+        password = "correct-horse-battery-staple"
+        self.create_admin("mia@example.com", password)
+        url = make_url(self.app.config["SQLALCHEMY_DATABASE_URI"])
+        engine = create_engine(url.set(drivername=url.get_backend_name()))
+        self.addCleanup(engine.dispose)
+        with Session(engine) as session:
+            for email in ("zoe@example.com", "ada@example.com"):
+                session.add(User(email=email, password="unused"))
+            session.commit()
+        self.sign_in("mia@example.com", password)
+        self.page.goto("/users/")
+        first = self.page.locator("tbody tr").first
+        name = self.page.locator("th", has_text="Name")
+        for email in ("ada@example.com", "zoe@example.com"):
+            name.click()
+            first.get_by_text(email).wait_for(timeout=5000)
+        self.page.get_by_label("Search").first.fill("MIA")
+        first.get_by_text("mia@example.com").wait_for(timeout=5000)
+        self.assertEqual(self.page.locator("tbody tr").count(), 1)
+
+
 class ActivityLogTest(ServedApp):
     def test_rows_say_what_changed(self):
         password = "a-long-enough-password"

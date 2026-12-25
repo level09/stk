@@ -4,7 +4,7 @@
     <div class="stk-page">
         <header class="stk-head">
             <h1>Jobs</h1>
-            <v-btn-toggle v-model="status" @update:model-value="refresh({page: 1, itemsPerPage: options.itemsPerPage})" density="compact" variant="outlined" mandatory>
+            <v-btn-toggle v-model="status" @update:model-value="refresh({...options, page: 1})" density="compact" variant="outlined" mandatory>
                 <v-btn value="">All</v-btn>
                 <v-btn value="failed">Failed</v-btn>
                 <v-btn value="queued">Queued</v-btn>
@@ -91,12 +91,12 @@
                     colors: {queued: "info", running: "warning", done: "success", failed: "error"},
 
                     headers: [
-                        {title: 'Name', value: 'name', sortable: false},
-                        {title: 'Status', value: 'status', sortable: false},
-                        {title: 'Attempts', value: 'attempts', sortable: false},
-                        {title: 'Run after', value: 'run_after', sortable: false},
-                        {title: 'Updated', value: 'updated_at', sortable: false},
-                        {title: 'Details', value: 'details', sortable: false}
+                        {title: 'Name', key: 'name'},
+                        {title: 'Status', key: 'status'},
+                        {title: 'Attempts', key: 'attempts'},
+                        {title: 'Run after', key: 'run_after'},
+                        {title: 'Updated', key: 'updated_at'},
+                        {title: 'Details', value: 'details'}
                     ]
                 };
             },
@@ -109,10 +109,8 @@
                 },
 
                 refresh(options) {
-                    if (options) {
-                        this.options = {...this.options, page: options.page, itemsPerPage: options.itemsPerPage};
-                    }
-                    const params = {page: this.options.page, per_page: this.options.itemsPerPage, status: this.status || undefined};
+                    if (options) this.options = options;
+                    const params = {...tableParams(this.options), status: this.status || undefined};
                     this.loading = true;
                     axios.get('/api/jobs', {params})
                         .then(res => {

@@ -34,7 +34,7 @@ Existing API routes:
 
 4. **List endpoint:** `PER_PAGE = 25`, `page`/`per_page` params, an optional `search` param
    with `ilike` on the text fields, and the total counted from `query.subquery()` so filters
-   apply to it.
+   apply to it. Order with `sort_by` from `stk.utils.listing`, naming the sortable columns.
 
 5. **Create/Update:** create calls `await Model().from_dict(data)` and `flush()`es before the
    audit entry so the ID exists; update stores `to_dict()` before changing the row and logs

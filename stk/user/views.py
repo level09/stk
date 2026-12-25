@@ -14,12 +14,13 @@ from quart_security import (
     user_logged_out,
 )
 from quart_security.password import hash_password_async
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from stk.security import check_password_policy
 from stk.tasks.models import Job
 from stk.user.models import Activity, Base, OAuth, Role, Session, User
+from stk.utils.listing import sort_by
 
 log = logging.getLogger(__name__)
 
@@ -47,11 +48,25 @@ async def api_user():
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", PER_PAGE, type=int)
 
-    count_result = await g.db_session.execute(select(func.count()).select_from(User))
-    total = count_result.scalar()
+    search = request.args.get("search", "").strip()
 
+    query = select(User)
+    if search:
+        query = query.where(
+            or_(
+                User.name.icontains(search, autoescape=True),
+                User.email.icontains(search, autoescape=True),
+            )
+        )
+    total = await g.db_session.scalar(
+        select(func.count()).select_from(query.subquery())
+    )
+
+    # The list shows the email of a user without a name.
+    shown_name = func.coalesce(func.nullif(User.name, ""), User.email)
+    query = sort_by(query, {"name": shown_name, "active": User.active}, User.id)
     result = await g.db_session.execute(
-        select(User).offset((page - 1) * per_page).limit(per_page)
+        query.offset((page - 1) * per_page).limit(per_page)
     )
     items = [user.to_dict() for user in result.scalars().all()]
 
@@ -202,7 +217,13 @@ async def api_roles():
     total = count_result.scalar()
 
     result = await g.db_session.execute(
-        select(Role).offset((page - 1) * per_page).limit(per_page)
+        sort_by(
+            select(Role),
+            {"name": Role.name, "description": Role.description},
+            Role.id,
+        )
+        .offset((page - 1) * per_page)
+        .limit(per_page)
     )
     items = [role.to_dict() for role in result.scalars().all()]
 
@@ -301,8 +322,12 @@ async def api_jobs():
         await g.db_session.execute(select(func.count()).select_from(query.subquery()))
     ).scalar()
 
+    columns = ("name", "status", "attempts", "run_after", "updated_at")
+    query = sort_by(
+        query, {name: getattr(Job, name) for name in columns}, Job.id.desc()
+    )
     result = await g.db_session.execute(
-        query.order_by(Job.id.desc()).offset((page - 1) * per_page).limit(per_page)
+        query.offset((page - 1) * per_page).limit(per_page)
     )
     items = [job.to_dict() for job in result.scalars().all()]
 

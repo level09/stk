@@ -27,6 +27,7 @@ from werkzeug.security import safe_join
 import stk.extensions as ext
 from stk.agent_login import agent_login_enabled, bp_agent_login
 from stk.extensions import session
+from stk.identity import register_mark
 from stk.portal.views import portal
 from stk.public.views import index as public_index
 from stk.public.views import public
@@ -92,6 +93,7 @@ class Stk(Quart):
         register_extensions(self)
         register_errorhandlers(self)
         register_static_versioning(self)
+        register_mark(self)
         register_navigation(self)
 
         for module in extensions:

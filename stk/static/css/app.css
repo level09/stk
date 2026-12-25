@@ -19,7 +19,7 @@ html, body {
     --font-body: system-ui, sans-serif;
     --font-heading: var(--font-body);
     --radius: 12px;          /* the page, dialogs, menus */
-    --radius-control: 8px;   /* buttons, fields, rows */
+    --radius-control: 6px;   /* buttons, fields, rows */
     --line: rgba(var(--v-theme-on-surface), 0.12);
 }
 
@@ -44,13 +44,28 @@ h1, h2,
     font-weight: 700;
 }
 
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.brand-mark {
+    color: rgb(var(--v-theme-on-surface));
+}
+
+.brand-mark svg {
+    display: block;
+    color: inherit;
+}
+
 .v-toolbar-title,
 .v-card-title {
     font-weight: 600;
 }
 
 /* ===== Ground and sheet ===== */
-/* The bar and sidebar are the ground, the page is one sheet on it. */
+/* The bar and sidebar are the ground, the page is one sheet lying on it. */
 .v-app-bar.v-toolbar,
 .v-navigation-drawer {
     background: rgb(var(--v-theme-background));
@@ -59,30 +74,60 @@ h1, h2,
 }
 
 .v-main {
+    --edge: 8px;
+    position: relative;
     isolation: isolate; /* keeps the sheet above this background and under the content */
+    padding-right: calc(var(--v-layout-right, 0px) + var(--edge));
+    padding-bottom: calc(var(--v-layout-bottom, 0px) + var(--edge));
     background: rgb(var(--v-theme-background));
+}
+
+body {
+    background: rgb(var(--v-theme-background));
+}
+
+body:has(.stk-ink) {
+    background: #0a0b0d;
+}
+
+/* The ink is an image over the sheet's own colour, so a contrast check reads the sheet. */
+.stk-ink .v-main {
+    background: linear-gradient(#0a0b0d, #0a0b0d) rgb(var(--v-theme-surface));
+    color: rgb(var(--v-theme-on-surface));
 }
 
 .v-main::before {
     content: '';
-    position: fixed;
+    position: absolute;
     z-index: -1;
-    inset: var(--v-layout-top, 0) 0 0 var(--v-layout-left, 0);
+    min-height: calc(100dvh - var(--v-layout-top, 0px) - var(--edge));
+    inset: var(--v-layout-top, 0) var(--edge) var(--edge) var(--v-layout-left, 0);
     background: rgb(var(--v-theme-surface));
-    border: solid var(--line);
-    border-width: 1px 0 0 1px;
-    border-top-left-radius: var(--radius);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 @media (max-width: 959px) {
+    .v-main {
+        --edge: 0px;
+    }
+
     .v-main::before {
-        border-left-width: 0;
-        border-top-left-radius: 0;
+        border-width: 1px 0 0;
+        border-radius: 0;
+        box-shadow: none;
     }
 }
 
-.nav-link.active a {
-    background-color: rgb(var(--v-theme-surface));
+.nav-items .nav-link a,
+.nav-group-label {
+    color: rgba(var(--v-theme-on-surface), 0.8);
+}
+
+.nav-items .nav-link.active a {
+    background-color: rgb(var(--v-theme-surface-light));
+    color: rgb(var(--v-theme-on-surface));
 }
 
 /* ===== Cards, dialogs, menus ===== */
@@ -259,6 +304,20 @@ h1, h2,
 
 .v-data-table .v-data-table-rows-no-data:hover > td {
     background: none;
+}
+
+/* A column that sorts shows it before anyone hovers. */
+.v-data-table .v-data-table-header__sort-icon {
+    font-size: 14px;
+    opacity: 0.45;
+}
+
+.v-data-table__th--sortable:not(.v-data-table__th--sorted) .v-data-table-header__sort-icon::before {
+    content: '\eb1d'; /* ti-selector */
+}
+
+.v-data-table .v-data-table__th--sorted .v-data-table-header__sort-icon {
+    opacity: 1;
 }
 
 /* The last icon's edge, not its button's, lines up with the text column. */

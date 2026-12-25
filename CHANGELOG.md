@@ -2,9 +2,12 @@
 
 ## Unreleased
 
-No migration required. Apps with their own `static/css/app.css` keep their look, but get the new sidebar entries, a more compact sidebar and app bar, page layouts and default colours. An app that overrides `dashboard.html` and reads `stats` must count for itself: the page now gets `attention`, `activity` and `is_admin`.
+No migration required. Apps with their own `static/css/app.css` keep their look, but get the new sidebar entries, a more compact sidebar and app bar, page layouts and default colours: a dark theme without its own `primary` now has green buttons. An app that overrides `dashboard.html` and reads `stats` must count for itself: the page now gets `attention`, `activity` and `is_admin`.
 
-- stk's screens have a new look: one page on a quiet ground, thin lines, sentence case, and one scale for every size and gap (steps of 4px, 14px text, 32px buttons and menu rows, 40px fields and table heads). The heavy black borders, hard shadows and capitals are gone. `--radius`, `--radius-control`, `--line` and `--page-width` restyle it beside the font variables.
+- stk's screens have a new look: stkit's ink, bone and green, the page as one sheet in a dark frame, thin lines, sentence case, and one scale for every size and gap (steps of 4px, 14px text, 32px buttons and menu rows, 40px fields and table heads). The heavy black borders, hard shadows and capitals are gone. `--radius`, `--radius-control`, `--line` and `--page-width` restyle it beside the font variables.
+- Tables sort. Click a column in Users, Roles, Jobs, Agent tokens or any page `stk new` writes; Users has a search. In your own pages give the header `key` instead of `value` and order the endpoint with `sort_by` from `stk.utils.listing`.
+- Users, Roles and generated lists had no fixed order, so a row could repeat on the next page and another go missing. A search from a later page showed an empty table; it now starts at the first page.
+- A new app has a mark of its own, drawn from its name: in the bar, the browser tab and beside the sign-in form. It ends, with the dark frame, once the app has its own `_brand.html`.
 - The dashboard shows what needs you (jobs that failed this week, an account protected by a password only, missing recovery codes) and the latest activity: everyone's for an admin, your own otherwise. The user, role and log counts, the profile card and the links that repeated the sidebar are gone.
 - The activity log is a feed grouped by day. Each entry is a sentence ("Updated user Ann") with the changed fields under it, old and new, and one search finds a person, an action or an item. The rows that had to be opened and "Copy JSON" are gone; the stored data is unchanged. `GET /api/activities` takes `search`.
 - The sidebar closes to a strip where the icons keep their place. The dot in the app bar is gone: an icon shows only while live updates are disconnected.

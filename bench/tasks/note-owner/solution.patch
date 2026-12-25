@@ -87,7 +87,7 @@ index 239bc58..d661e40 100644
              "updated_at": self.updated_at.isoformat() if self.updated_at else None,
          }
 diff --git a/shop/note/views.py b/shop/note/views.py
-index c8779eb..248201c 100644
+index c46a464..4b492c1 100644
 --- a/shop/note/views.py
 +++ b/shop/note/views.py
 @@ -4,7 +4,7 @@ import json
@@ -98,8 +98,8 @@ index c8779eb..248201c 100644
 +from quart_security import auth_required, current_user
  from sqlalchemy import func, select
  from stk.user.models import Activity
- 
-@@ -19,11 +19,27 @@ PER_PAGE = 25
+ from stk.utils.listing import sort_by
+@@ -20,11 +20,27 @@ PER_PAGE = 25
  
  @bp_note.before_request
  @auth_required("session")
@@ -128,7 +128,7 @@ index c8779eb..248201c 100644
  @bp_note.get("/notes/")
  async def notes_page():
      return await render_template("note/index.html")
-@@ -35,8 +51,8 @@ async def api_notes_list():
+@@ -36,8 +52,8 @@ async def api_notes_list():
      per_page = request.args.get("per_page", PER_PAGE, type=int)
      search = request.args.get("search", "").strip()
  
@@ -139,7 +139,7 @@ index c8779eb..248201c 100644
  
      if search:
          query = query.where(Note.name.ilike(f"%{search}%"))
-@@ -60,6 +76,7 @@ async def api_note_create():
+@@ -64,6 +80,7 @@ async def api_note_create():
      item_data = json_data.get("item", {})
      item = Note()
      await item.from_dict(item_data)
@@ -147,7 +147,7 @@ index c8779eb..248201c 100644
      g.db_session.add(item)
      try:
          await g.db_session.flush()
-@@ -74,7 +91,7 @@ async def api_note_create():
+@@ -78,7 +95,7 @@ async def api_note_create():
  
  @bp_note.post("/api/note/<int:id>")
  async def api_note_update(id):
@@ -156,7 +156,7 @@ index c8779eb..248201c 100644
      if item is None:
          return {"message": "Note not found"}, 404
      json_data = await request.json
-@@ -98,7 +115,7 @@ async def api_note_update(id):
+@@ -102,7 +119,7 @@ async def api_note_update(id):
  
  @bp_note.route("/api/note/<int:id>", methods=["DELETE"])
  async def api_note_delete(id):
