@@ -9,6 +9,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from stk.app import Stk
 from stk.settings import TestingConfig
@@ -212,6 +213,14 @@ class CompositionTest(unittest.IsolatedAsyncioTestCase):
         app_digest = hashlib.sha256(b"// the app's, shadowing the extension's")
         self.assertTrue(shared.endswith(app_digest.hexdigest()[:12]))
         self.assertNotIn("/static/css/app.css", imports)
+
+    async def test_import_map_is_rebuilt_only_where_templates_reload(self):
+        import_map = self.app.jinja_env.globals["import_map"]
+        async with self.app.test_request_context("/"):
+            with patch.dict(self.app.config, TEMPLATES_AUTO_RELOAD=True):
+                self.assertIsNot(import_map(), import_map())
+            with patch.dict(self.app.config, TEMPLATES_AUTO_RELOAD=False):
+                self.assertIs(import_map(), import_map())
 
     def test_extension_models_load_before_init_app(self):
         self.assertTrue(self.app.config["SEEN_MODELS_FIRST"])

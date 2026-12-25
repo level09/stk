@@ -27,7 +27,7 @@ const VerticalNavLink = {
 
   computed: {
     isActive() {
-      const currentPath = window.location.pathname;
+      const currentPath = stkPage.path;
       // Exact match or starts with (for nested routes)
       return currentPath === this.item.to ||
              (this.item.to !== '/' && currentPath.startsWith(this.item.to + '/'));

@@ -68,7 +68,7 @@ const VerticalNavGroup = {
 
     hasActiveChild(children) {
       if (!children) return false;
-      const currentPath = window.location.pathname;
+      const currentPath = stkPage.path;
 
       return children.some(child => {
         if (child.to) {
@@ -104,6 +104,12 @@ const VerticalNavGroup = {
       const key = 'stk-nav-groups';
       const openGroups = JSON.parse(localStorage.getItem(key) || '[]');
       return openGroups.includes(this.item.title);
+    }
+  },
+
+  watch: {
+    isActive(active) {
+      if (active) this.isOpen = true;
     }
   },
 

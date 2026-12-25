@@ -160,7 +160,8 @@
         {% endblock %}
 
         <!-- Flash messages (plain HTML - renders before Vue mounts) -->
-        {% set messages = get_flashed_messages(with_categories=true) %}
+        {# A page fetched for a swap shows no flash messages: they wait for the next full load. #}
+        {% set messages = [] if request.headers.get("X-Stk-Swap") else get_flashed_messages(with_categories=true) %}
         {% if messages %}
             <div id="flash-messages" class="flash-container">
                 {% for category, message in messages %}
@@ -307,7 +308,7 @@
 {% endblock %}
 
 <!-- Prefetch same-origin links on hover (Chrome). Skip mutating/auth routes. -->
-<script type="speculationrules">
+<script type="speculationrules" id="stk-prefetch">
 {
   "prefetch": [{
     "where": {

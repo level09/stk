@@ -45,4 +45,5 @@ Each line is a mistake an agent made while building a real app on stk.
 - Tests: give test-only blueprints names an app cannot already use.
 - Migrations: check each command's exit code, never behind a pipe to `tail`. Never delete a revision file before `stk db downgrade <target>` has succeeded.
 - Tables in a page written inside `{% block content %}`: never put `<tbody>`/`<tr>` inside `<v-table>` or another custom element; the browser parser moves the rows out before Vue mounts and they never render. Use `v-data-table`, a native `<table>`, or flex rows.
+- A page component is swapped out without a page load: stop its timers, window listeners and charts in `beforeUnmount()`.
 - Verify UI in a browser: `uv run stk smoke`, then look at a screenshot of the page with real rows. A 200 and green tests do not prove columns, labels or buttons render.

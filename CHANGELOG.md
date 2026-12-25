@@ -13,6 +13,8 @@ No migration required. A script or test that expects a redirect from a signed-ou
 - `stk new` writes the page as a Vue component in `static/<name>/index.js`, and a template that only calls the new `mountPage(page, props)`. Vue no longer compiles the page out of Jinja's output, so the component uses normal `{{ }}`, and user text and server data arrive as props.
 - `stk smoke /notes/ /notes/1` checks only the pages you name, signed in as an admin. `stk smoke` alone still visits every page and stays the gate.
 - `stk inspect` reports a blueprint guarded by a hand-written `before_request` as `"required": null, "scheme": "unknown"`. It said `public`. The JSON API docs page now uses `@auth_required("session")`, which is reported and tested as guarded.
+- A link between two `mountPage` pages replaces only the page and keeps the layout and its WebSocket. The next page is fetched on hover. Pages written inside the template, redirects, errors and a new deploy still load in full. An app that overrides `layout.html` gets this too; pages that start timers or window listeners should stop them in `beforeUnmount()`.
+- The import map is built once per process outside development, instead of scanning the static folders for every page.
 
 ## v17.28.0 (2026-12-21)
 

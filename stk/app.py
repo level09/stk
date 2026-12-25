@@ -293,9 +293,14 @@ def register_static_versioning(app):
             response.headers["Cache-Control"] = policy
         return response
 
+    cached = None
+
     def import_map():
         """Map each module's plain URL to its versioned one, so a module imported by
         another module (`import "./x.js"`) is fresh after a deploy too."""
+        nonlocal cached
+        if cached is not None:
+            return cached
         names = sorted(
             {
                 path.relative_to(folder).as_posix()
@@ -309,7 +314,11 @@ def register_static_versioning(app):
             for name in names
         }
         body = json.dumps({"imports": imports}).replace("</", "<\\/")
-        return Markup(f'<script type="importmap">{body}</script>')
+        html = Markup(f'<script type="importmap">{body}</script>')
+        # Files change under a running server only where templates reload too.
+        if not app.config["TEMPLATES_AUTO_RELOAD"]:
+            cached = html
+        return html
 
     app.jinja_env.globals["import_map"] = import_map
 

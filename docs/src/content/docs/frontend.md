@@ -45,6 +45,17 @@ export default {
 
 The template is a JavaScript template string, so inside it a backtick ends the string and `${ }` runs when the file loads. Build an attribute with `:href="'/reports/' + report.id"`. A mistake here is a script error, which `stk smoke /reports/` shows.
 
+## Moving between pages
+
+A link from one `mountPage` page to another replaces only the page. The menu, the theme and the WebSocket stay up, and the next page is fetched when the pointer rests on its link. Write ordinary links and routes: there is no router, and every URL still opens on its own.
+
+The browser loads the page in full when it needs to: a page written inside the template, a redirect, an error, a link with a `#`, or anything that changes what surrounds the page (another user or role, a new deploy, a page with its own `css` or `head_js` block).
+
+Two things follow for a page component:
+
+- It is unmounted when the user leaves, but the window is not reset. Stop what it started: `clearInterval`, `removeEventListener` and `chart.destroy()` belong in `beforeUnmount()`.
+- Flash messages show on the next full load. For a message after an action on the page, use a snackbar.
+
 The layout shell (app bar, navigation drawer, `v-main`) lives in `layout.html`. Page templates fill `{% block content %}` and never redefine the shell. A page that defines no `{% block js %}` gets the layout's default, which mounts the bare shell; that is how the error pages render: `401.html`, `404.html` and `500.html`, plus `error.html` for every other status, which shows the code and its description. An app overrides one by path, or adds its own `<code>.html`. A page's own `js` block replaces the default, so it must mount `#app` itself.
 
 ## Pages written inside the template

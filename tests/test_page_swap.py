@@ -1,0 +1,185 @@
+"""Links between mountPage pages replace the page and keep the layout, in a real browser.
+
+`window.kept` is set once per check: it survives a swap and not a full page load.
+"""
+
+import importlib
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+
+import uvicorn
+
+from stk.settings import Config
+from stk.testing import migrated_app
+
+PAGE = """{% extends "layout.html" %}
+{% block title %}NAME{% endblock %}
+{% block content %}<page-view></page-view>{% endblock %}
+{% block js %}<script type="module">
+import page from "/static/demo/page.js";
+mountPage(page, {{ {"name": name} | tojson }});
+</script>{% endblock %}"""
+
+FILES = {
+    "__init__.py": """
+from quart import Blueprint, flash, redirect, render_template
+
+bp = Blueprint("demo", __name__)
+hits = []
+
+
+@bp.get("/p/<name>")
+async def page(name):
+    hits.append(name)
+    return await render_template("demo/page.html", name=name + " ${1+1} {{1+1}}")
+
+
+@bp.get("/old")
+async def old():
+    return await render_template("demo/old.html")
+
+
+@bp.get("/broken")
+async def broken():
+    return await render_template("demo/broken.html", name="broken")
+
+
+@bp.get("/other-shell")
+async def other_shell():
+    return await render_template("demo/other.html", name="other")
+
+
+@bp.get("/moved")
+async def moved():
+    return redirect("/p/moved")
+
+
+@bp.get("/flash")
+async def flash_page():
+    await flash("Saved it")
+    return ""
+
+
+def init_app(app):
+    app.register_blueprint(bp)
+""",
+    "templates/demo/page.html": PAGE.replace("NAME", "{{ name.split()[0] }}"),
+    "templates/demo/other.html": PAGE.replace("NAME", "other").replace(
+        "{% block content %}",
+        "{% block css %}<style>p{}</style>{% endblock %}{% block content %}",
+    ),
+    "templates/demo/broken.html": PAGE.replace("page.js", "missing.js"),
+    "templates/demo/old.html": """{% extends "layout.html" %}
+{% block content %}<h1>Old page</h1>{% endblock %}""",
+    "static/demo/page.js": """export default {
+  props: ["name"],
+  template: `<div><h1>{{ name }}</h1><button @click="n++">n{{ n }}</button>
+    <a v-for="to in links" :key="to" :href="to">{{ to }}</a></div>`,
+  data() {
+    return {n: 0, links: ["/p/a", "/p/b", "/old", "/broken", "/other-shell", "/moved", "/gone", "/p/b#x"]};
+  },
+};""",
+}
+
+
+class PageSwapTest(unittest.TestCase):
+    def setUp(self):
+        try:
+            from playwright.sync_api import sync_playwright
+
+            playwright = self.enterContext(sync_playwright())
+            browser = playwright.chromium.launch()
+        except Exception as exc:  # no Playwright or no browser installed
+            self.skipTest(f"chromium unavailable: {exc}")
+        self.addCleanup(browser.close)
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        for name, body in FILES.items():
+            path = Path(folder, "swapdemo", name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(body)
+        sys.path.insert(0, folder)
+        self.addCleanup(sys.path.remove, folder)
+        self.addCleanup(sys.modules.pop, "swapdemo", None)
+        self.demo = importlib.import_module("swapdemo")
+        app = self.enterContext(migrated_app("swapdemo", Config, [self.demo]))
+        server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 10)
+        self.addCleanup(setattr, server, "should_exit", True)
+        while not server.started:
+            self.assertTrue(thread.is_alive(), "the server did not start")
+            time.sleep(0.02)
+        port = server.servers[0].sockets[0].getsockname()[1]
+        self.page = browser.new_page(base_url=f"http://127.0.0.1:{port}")
+        self.page.goto("/p/a")
+        self.heading("a ${1+1} {{1+1}}")
+        self.page.evaluate("window.kept = true")
+
+    def heading(self, text):
+        self.page.get_by_role("heading", name=text, exact=True).wait_for(timeout=5000)
+
+    def follow(self, link):
+        self.page.get_by_role("link", name=link, exact=True).click()
+
+    def kept(self):
+        return self.page.evaluate("window.kept === true")
+
+    def test_a_page_swaps_and_back_returns(self):
+        self.page.get_by_role("button", name="n0").click()
+        self.follow("/p/b")
+        self.heading("b ${1+1} {{1+1}}")
+        self.assertTrue(self.kept())
+        self.assertEqual(self.page.title(), "b")
+        self.assertTrue(self.page.url.endswith("/p/b"))
+        # A new page, not the last one with other props.
+        self.page.get_by_role("button", name="n0").wait_for(timeout=5000)
+        self.page.go_back()
+        self.heading("a ${1+1} {{1+1}}")
+        self.assertTrue(self.kept())
+        self.assertEqual(self.page.title(), "a")
+
+    def test_hover_fetches_once_for_the_click(self):
+        self.page.get_by_role("link", name="/p/b", exact=True).hover()
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.demo.hits.count("b"), 1)
+        self.follow("/p/b")
+        self.heading("b ${1+1} {{1+1}}")
+        self.assertEqual(self.demo.hits.count("b"), 1)
+
+    def test_anything_else_is_a_full_load(self):
+        for link, heading in {
+            "/old": "Old page",
+            "/other-shell": "other",
+            "/moved": "moved ${1+1} {{1+1}}",
+        }.items():
+            with self.subTest(link):
+                self.page.goto("/p/a")
+                self.page.evaluate("window.kept = true")
+                self.follow(link)
+                self.heading(heading)
+                self.assertFalse(self.kept())
+        for link in ("/gone", "/broken"):
+            with self.subTest(link):
+                self.page.goto("/p/a")
+                self.page.evaluate("window.kept = true")
+                self.follow(link)
+                self.page.wait_for_function("window.kept !== true", timeout=5000)
+                self.assertTrue(self.page.url.endswith(link))
+
+    def test_a_flash_message_waits_for_the_next_full_load(self):
+        self.page.evaluate("fetch('/flash')")
+        self.page.wait_for_timeout(200)
+        self.follow("/p/b")
+        self.heading("b ${1+1} {{1+1}}")
+        self.assertTrue(self.kept())
+        self.page.reload()
+        self.page.get_by_text("Saved it").wait_for(timeout=5000)
+
+
+if __name__ == "__main__":
+    unittest.main()
