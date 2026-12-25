@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+No migration required.
+
+- `uv run stk secret set NAME` writes a secret to `.env` from a hidden prompt or piped input, so its value stays out of an agent's chat and the shell history. `uv run stk secret list` shows which names are set, missing or still at the sample value, never a value. Both work while the app cannot start, and startup's "is required" error now names the command. stk now requires python-dotenv 1.2.4.
+
 ## v17.29.0 (2026-12-25)
 
 No migration required. A script or test that expects a redirect from a signed-out `/api/` request now gets a 401.

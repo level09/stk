@@ -16,7 +16,7 @@ import stk.cli as cli
 from stk.cli.base import load_app
 
 SECTIONS = [
-    ("Develop", ["init", "run", "worker", "shell", "new", "routes", "docs"]),
+    ("Develop", ["init", "run", "worker", "shell", "new", "routes", "secret", "docs"]),
     ("Database", ["db", "create-db"]),
     ("Verify", ["doctor", "test", "verify", "smoke", "inspect", "report"]),
     (

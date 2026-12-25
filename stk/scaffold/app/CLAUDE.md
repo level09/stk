@@ -65,7 +65,7 @@ Security:
 - All mutations require CSRF. Only a sessionless webhook opts out, with `@csrf_exempt` under the route decorator, and it must authenticate the caller itself (e.g. HMAC).
 - Public password registration stays off by default. OAuth never auto-links emails and still enforces local MFA.
 - Agent browser login (`STK_ENABLE_AGENT_LOGIN`) is development/testing only; startup fails elsewhere.
-- Never commit secrets, databases, reviews, or machine paths: `stk verify` fails on them.
+- Never commit secrets, databases, reviews, or machine paths: `stk verify` fails on them. Never ask for a secret in chat: the user runs `uv run stk secret set NAME`.
 
 Product:
 - Rename an app with `APP_NAME` / `APP_TAGLINE` / `APP_DESCRIPTION` and its own `templates/_brand.html` and favicon. Never edit names across templates.

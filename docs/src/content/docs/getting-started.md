@@ -81,6 +81,23 @@ SECURITY_REGISTERABLE=False      # public password registration is off by defaul
 # REDIS_URL=redis://localhost:6379/1
 ```
 
+### Secrets
+
+Set a secret with a command instead of opening `.env`, so its value stays out of an agent's chat and your shell history:
+
+```bash
+uv run stk secret set STRIPE_KEY               # hidden prompt, in your own terminal
+! pbpaste | uv run stk secret set STRIPE_KEY   # from the clipboard, inside Claude Code on macOS
+uv run stk secret set TLS_KEY < key.pem        # a value of several lines
+uv run stk secret list                         # names and their state, never a value
+```
+
+Restart the app to load a new value. Without a terminal or piped input, `set` prints the command to run, so an agent that needs a key can hand you that line. A variable already set in the process's environment wins over `.env`, and `set` warns when that happens.
+
+`list` shows `missing` for an empty name, `sample value` for one still equal to `.env-sample`, and `commented out` for one that only appears there as a comment. An agent can run it to see what the app still needs.
+
+This keeps secrets out of the chat. It does not keep them from an agent that can run commands as you: `.env` is a plain file it could read. Give development its own keys, never production ones.
+
 Settings the app adds go on its own `Config`, a subclass of `stk.Config` in `myapp/settings.py`. See [Configuration](/configuration).
 
 ## Working on stk itself

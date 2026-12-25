@@ -40,7 +40,7 @@ When you change behavior, update its docs page in the same commit. A new runtime
 
 ## Commands
 
-Everything runs through `stk` (`uv run stk --help` for the grouped map). It finds the app from `[tool.stk] app` in the nearest `pyproject.toml`.
+Everything runs through `stk` (`uv run stk --help` for the grouped map). The app is `[tool.stk] app` in `pyproject.toml`.
 
 ```bash
 uv run stk init <name>              # New app package
@@ -55,7 +55,7 @@ uv run stk verify --json            # Lint, sanity, migration drift
 uv run stk smoke /notes/            # Browser check, one page
 uv run stk smoke --json             # All pages, at the end
 uv run stk shell -c "await count(User)"   # One-shot query
-uv run stk db revision -m "desc"    # Autogenerate in the app's lineage, then: uv run stk db upgrade
+uv run stk db revision -m "desc"    # Autogenerate, then: uv run stk db upgrade
 uv run ruff check --fix . && uv run ruff format .
 uv run stk test                     # One process per test module
 ```
@@ -89,7 +89,7 @@ Security:
 - All mutations require CSRF. Only a sessionless webhook opts out, with `@csrf_exempt` under the route decorator, and it must authenticate the caller itself (e.g. HMAC).
 - Public password registration stays off by default. OAuth never auto-links emails and still enforces local MFA.
 - Agent browser login (`STK_ENABLE_AGENT_LOGIN`) is development/testing only; startup fails elsewhere.
-- Never commit secrets, databases, reviews, or machine paths: `stk verify` fails on them.
+- Never commit secrets, databases, reviews, or machine paths: `stk verify` fails on them. Never ask for a secret in chat: the user runs `uv run stk secret set NAME`.
 
 Product:
 - Rename an app with `APP_NAME` / `APP_TAGLINE` / `APP_DESCRIPTION` and its own `templates/_brand.html` and favicon. Never edit names across templates.

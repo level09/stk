@@ -59,6 +59,22 @@ Run a local development server (uvicorn, as in production).
 | `-p, --port` | The port to bind to. |
 | `--reload, --no-reload` | Restart on code changes (default: on with STK_ENV=development or QUART_DEBUG). |
 
+### `stk secret list`
+
+`stk secret list [OPTIONS]`
+
+List the names in .env and .env-sample with their state, never a value.
+
+| Option | Description |
+|---|---|
+| `--json` | Emit JSON. |
+
+### `stk secret set`
+
+`stk secret set [OPTIONS] NAME`
+
+Write NAME to .env, from a hidden prompt or stdin.
+
 ### `stk shell`
 
 `stk shell [OPTIONS]`

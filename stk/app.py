@@ -64,7 +64,7 @@ class Stk(Quart):
             required += self.config.get("STK_REQUIRED_IN_PRODUCTION", ())
         for key in required:
             if not self.config.get(key):
-                raise ValueError(f"{key} is required: set it in .env")
+                raise ValueError(f"{key} is required: uv run stk secret set {key}")
         if not self.config.get("SQLALCHEMY_DATABASE_URI"):
             os.makedirs(self.instance_path, exist_ok=True)
             database = Path(self.instance_path) / "stk.db"
