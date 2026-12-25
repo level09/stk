@@ -151,6 +151,8 @@ def run_task(task, args, wheel, root):
             record["agent_exit"] = result.returncode
             try:
                 out = json.loads(result.stdout)
+                if isinstance(out, list):  # verbose: every event, the result last
+                    out = out[-1]
                 record["cost_usd"] = out.get("total_cost_usd")
                 record["turns"] = out.get("num_turns")
                 record["agent_models"] = sorted(out.get("modelUsage") or {})
