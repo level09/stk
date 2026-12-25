@@ -1,13 +1,5 @@
 # Changelog
 
-## Unreleased
-
-No migration required. Existing pages keep working.
-
-- `stk new` writes the page as a Vue component in `static/<name>/index.js`, and a template that only calls the new `mountPage(page, props)`. Vue no longer compiles the page out of Jinja's output, so the component uses normal `{{ }}`, and user text and server data arrive as props.
-- `stk smoke /notes/ /notes/1` checks only the pages you name, signed in as an admin. `stk smoke` alone still visits every page and stays the gate.
-- `stk inspect` reports a blueprint guarded by a hand-written `before_request` as `"required": null, "scheme": "unknown"`. It said `public`. The JSON API docs page now uses `@auth_required("session")`, which is reported and tested as guarded.
-
 ## v17.29.0 (2026-12-24)
 
 No migration required. A script or test that expects a redirect from a signed-out `/api/` request now gets a 401.
@@ -18,6 +10,9 @@ No migration required. A script or test that expects a redirect from a signed-ou
 - An admin can delete a user who has signed in. Sign-in records and linked OAuth accounts go with the user. Audit history, uploaded files, or an app row that requires the user answer 409, and nothing is removed: switch off Active instead. Deleting failed for anyone who had ever signed in.
 - `stk verify` passes with `STK_PUBLIC_URL` set. It sent its requests to `localhost`, which the host check refused.
 - The new docs page "Build a JSON API app" (`uv run stk docs json-api`) covers sign-in routes, limits, uploads, public endpoints, settings, tests and the production command. `PYTHON_DOTENV_DISABLED=1` in the process's environment stops stk from reading any `.env`.
+- `stk new` writes the page as a Vue component in `static/<name>/index.js`, and a template that only calls the new `mountPage(page, props)`. Vue no longer compiles the page out of Jinja's output, so the component uses normal `{{ }}`, and user text and server data arrive as props.
+- `stk smoke /notes/ /notes/1` checks only the pages you name, signed in as an admin. `stk smoke` alone still visits every page and stays the gate.
+- `stk inspect` reports a blueprint guarded by a hand-written `before_request` as `"required": null, "scheme": "unknown"`. It said `public`. The JSON API docs page now uses `@auth_required("session")`, which is reported and tested as guarded.
 
 ## v17.28.0 (2026-12-21)
 
